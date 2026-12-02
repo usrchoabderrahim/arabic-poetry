@@ -1,0 +1,73 @@
+import 'package:arabic_poetry/app.dart';
+import 'package:arabic_poetry/core/strings_ar.dart';
+import 'package:arabic_poetry/models/poem.dart';
+import 'package:arabic_poetry/repositories/poem_repository.dart';
+import 'package:arabic_poetry/views/widgets/poem_preview.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'pdf_service_test.dart' show bundledPdfService;
+
+class MemoryRepository implements PoemRepository {
+  final List<Poem> poems = <Poem>[];
+
+  @override
+  Future<List<Poem>> loadAll() async => List<Poem>.of(poems);
+
+  @override
+  Future<void> save(Poem poem) async {
+    await delete(poem.id);
+    poems.insert(0, poem);
+  }
+
+  @override
+  Future<void> delete(String id) async =>
+      poems.removeWhere((poem) => poem.id == id);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  testWidgets('writes a poem right to left and saves exactly what was typed', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final repository = MemoryRepository();
+
+    await tester.pumpWidget(
+      ArabicPoetryApp(repository: repository, pdfService: bundledPdfService()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(StringsAr.emptyTitle), findsOneWidget);
+    expect(
+      Directionality.of(tester.element(find.text(StringsAr.emptyTitle))),
+      TextDirection.rtl,
+    );
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    final fields = tester.widgetList<TextField>(find.byType(TextField));
+    expect(fields, hasLength(3));
+    for (final field in fields) {
+      expect(field.autocorrect, isFalse);
+      expect(field.enableSuggestions, isFalse);
+      expect(field.smartDashesType, SmartDashesType.disabled);
+      expect(field.smartQuotesType, SmartQuotesType.disabled);
+    }
+
+    const typed = 'قفا  نبك ،، بسقط اللوى\nسطر بلا فاصلة';
+    await tester.enterText(find.byType(TextField).last, typed);
+    await tester.pumpAndSettle();
+    expect(find.text(StringsAr.lineError(2)), findsOneWidget);
+    expect(find.byType(PoemPreview), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.save_outlined));
+    await tester.pumpAndSettle();
+    expect(repository.poems.single.sourceText, typed);
+    expect(repository.poems.single.verses.single.sadr, 'قفا  نبك');
+  });
+}

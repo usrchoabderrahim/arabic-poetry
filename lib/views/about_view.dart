@@ -1,0 +1,64 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/constants.dart';
+import '../core/strings_ar.dart';
+
+class AboutView extends StatelessWidget {
+  const AboutView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text(StringsAr.about)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: <Widget>[
+            Center(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Image.asset(
+                  'assets/icon/icon.png',
+                  width: 104,
+                  height: 104,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              AppInfo.name,
+              style: theme.textTheme.headlineMedium,
+              textAlign: TextAlign.center,
+            ),
+            Text(
+              StringsAr.version(AppInfo.version),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            const Text(StringsAr.aboutBody, textAlign: TextAlign.center),
+            const SizedBox(height: 24),
+            Text(
+              AppInfo.copyright,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 24),
+            Center(
+              child: OutlinedButton(
+                onPressed: () => showLicensePage(
+                  context: context,
+                  applicationName: AppInfo.name,
+                  applicationVersion: AppInfo.version,
+                  applicationLegalese: AppInfo.copyright,
+                ),
+                child: const Text(StringsAr.licenses),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
