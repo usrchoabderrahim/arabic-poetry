@@ -73,6 +73,9 @@ class VerseLayoutEngine {
   });
 
   static const int _maxTatweelsPerPoint = 12;
+
+  /// Extra room, in ems, that kashida always leaves between two words.
+  static const double _kashidaGap = 0.2;
   static final RegExp _whitespace = RegExp(r'\s+');
 
   final TextMeasurer measure;
@@ -168,13 +171,15 @@ class VerseLayoutEngine {
     final points = Kashida.insertionPoints(source);
     if (points.isEmpty) return source;
 
+    final gaps = _whitespace.allMatches(source).length;
+    final room = columnWidth - gaps * fontSize * _kashidaGap;
     final counts = List<int>.filled(points.length, 0);
     var best = source;
     for (var step = 0; step < points.length * _maxTatweelsPerPoint; step++) {
       final index = step % points.length;
       counts[index]++;
       final candidate = Kashida.apply(source, points, counts);
-      if (measure(candidate, fontSize, 0) > columnWidth) break;
+      if (measure(candidate, fontSize, 0) > room) break;
       best = candidate;
     }
     return best;

@@ -134,6 +134,15 @@ void main() {
       );
     });
 
+    test('always leaves room between the words', () {
+      final layout = layoutOf(verses, useKashida: true);
+
+      expect(
+        layout.rows.last.sadr!.wordSpacing,
+        greaterThanOrEqualTo(layout.fontSize * 0.2 - 0.001),
+      );
+    });
+
     test('never splits lam and alef', () {
       expect(Kashida.insertionPoints('لا لأ لإ لآ'), isEmpty);
     });
