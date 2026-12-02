@@ -38,7 +38,7 @@ class PdfService {
   PdfService({required this._loadFonts});
 
   static const PdfPageFormat pageFormat = PdfPageFormat.a4;
-  static const pw.EdgeInsets margin = pw.EdgeInsets.fromLTRB(60, 62, 60, 42);
+  static const pw.EdgeInsets margin = pw.EdgeInsets.fromLTRB(60, 76, 60, 76);
   static const double gutter = 34;
   static const double maxFontSize = 18;
 
