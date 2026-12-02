@@ -1,0 +1,197 @@
+<div dir="rtl">
+
+# شعر عربي
+
+اكتب القصيدة كما تُروى، بيتاً في كل سطر، فيضعها التطبيق في عمودين متساويين، صدراً عن اليمين وعجزاً عن اليسار، ثم يخرجها في ملف PDF بقياس A4 وإطار مزخرف. يعمل دون اتصال، ولا يغير حرفاً مما كتبت.
+
+<p align="center">
+  <img src="docs/demo.gif" width="300" alt="كتابة الأبيات ثم المعاينة ثم صفحة PDF">
+</p>
+
+<p align="center"><a href="docs/demo.mp4">الفيديو بدقة أعلى (MP4)</a></p>
+
+## ما الذي يوفره
+
+| المشكلة عند كتابة الشعر في محرر عادي | ما يفعله التطبيق |
+|---|---|
+| ينكسر العمودان، ويُضبط كل بيت بالمسافات يدوياً | عرض واحد لكل الصدور وعرض واحد لكل الأعجاز، ويملأ كل شطر عموده بتوسيع المسافات بين الكلمات |
+| يبدل المصحح الإملائي الكلمات والهمزات | أدوات التصحيح في لوحة المفاتيح معطلة، والنص يحفظ ويعرض ويطبع كما كتب |
+| لا ينتبه الكاتب إلى بيت ناقص | يُظلل السطر الذي بلا فاصلة، ولا يخمن التطبيق موضع القسمة |
+| يحتاج الإطار إلى برنامج تصميم | ثلاثة إطارات مرسومة للتطبيق، تتكرر على كل صفحة |
+
+## المزايا
+
+- قائمة بالقصائد المحفوظة على الجهاز، تعرض مطلع كل قصيدة في عمودين.
+- معاينة حية داخل الإطار المختار أثناء الكتابة.
+- إذا طال شطر عن عموده صغر خط القصيدة كلها، فتبقى الأبيات بقياس واحد.
+- تمديد الحروف (كشيدة) اختياري، وهو للعرض فقط ولا يدخل النص المحفوظ.
+- ملف PDF من اليمين إلى اليسار: العنوان والشاعر والتاريخ في الصفحة الأولى، وتذييل وترقيم في كل صفحة، ولا يُقسم بيت بين صفحتين.
+- مشاركة الملف وطباعته دون طلب إذن للتخزين.
+- خطا Amiri و Noto Naskh Arabic مضمّنان، فلا يحمّل التطبيق شيئاً من الشبكة.
+
+## صور
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="230" alt="قائمة القصائد">
+  <img src="docs/screenshots/editor_preview.png" width="230" alt="المعاينة داخل الإطار">
+  <img src="docs/screenshots/editor_invalid.png" width="230" alt="تظليل بيت بلا فاصلة">
+</p>
+<p align="center">
+  <img src="docs/screenshots/home_empty.png" width="230" alt="الشاشة الأولى">
+  <img src="docs/screenshots/editor_frames.png" width="230" alt="اختيار الإطار">
+  <img src="docs/screenshots/about.png" width="230" alt="حول التطبيق">
+</p>
+
+الصور والفيديو مولّدة من شيفرة التطبيق بمحرك اختبارات Flutter، وليست ملتقطة من هاتف.
+
+## ملف PDF الناتج
+
+<p align="center">
+  <img src="docs/sample_output_page1.png" width="360" alt="صفحة بإطار الأرابيسك">
+  <img src="docs/sample_kashida_page1.png" width="360" alt="صفحة بإطار هندسي مع الكشيدة">
+</p>
+
+الملفان: [بإطار الأرابيسك](docs/sample_output.pdf) و[بالإطار الهندسي مع الكشيدة](docs/sample_kashida.pdf). النص عشرة أبيات من معلقة امرئ القيس، ومصدره موثق في [SAMPLE_SOURCE.md](docs/SAMPLE_SOURCE.md).
+
+## طريقة الكتابة
+
+اكتب كل بيت في سطر، وضع `،،` بين الصدر والعجز:
+
+</div>
+
+```text
+قفا نبك من ذكرى حبيب ومنزل ،، بسقط اللوى بين الدخول فحومل
+```
+
+<div dir="rtl">
+
+- تقبل الفواصل `،،` و `,,` و `،` و `,`.
+- إذا وجدت فاصلة مزدوجة قُسم البيت عندها، وإلا قُسم عند الفاصلة المفردة الوحيدة.
+- إذا غابت الفاصلة أو تكررت دون وضوح ظُلل السطر حتى تصححه.
+- السطر الفارغ يفصل بين المقاطع.
+- لا يُحذف من النص إلا الفاصلة والمسافات في طرفي كل شطر.
+
+## التشغيل
+
+يحتاج المشروع إلى Flutter 3.50 (قناة stable).
+
+</div>
+
+```bash
+flutter pub get
+flutter run
+```
+
+<div dir="rtl">
+
+## بناء ملف APK
+
+</div>
+
+```bash
+flutter build apk --release
+flutter build apk --release --split-per-abi
+```
+
+<div dir="rtl">
+
+تظهر الملفات في `build/app/outputs/flutter-apk/`. للتوقيع بمفتاحك أنشئ مخزن مفاتيح:
+
+</div>
+
+```bash
+keytool -genkeypair -v -keystore android/app/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+<div dir="rtl">
+
+ثم أنشئ الملف `android/key.properties`:
+
+</div>
+
+```properties
+storePassword=...
+keyPassword=...
+keyAlias=upload
+storeFile=upload-keystore.jks
+```
+
+<div dir="rtl">
+
+هذان الملفان مستثنيان في `.gitignore`، فلا ترفعهما إلى المستودع. دون `key.properties` يوقَّع البناء بمفتاح التجربة.
+
+## البنية
+
+يتبع المشروع نمط MVVM مع `Provider` و `ChangeNotifier`:
+
+</div>
+
+```text
+lib/
+  models/        Poem, Verse, FrameStyle, ParseResult
+  services/      PoemParser, VerseLayoutEngine, Kashida, FrameGeometry, PdfService
+  repositories/  PoemRepository: JSON file on the device
+  viewmodels/    HomeViewModel, EditorViewModel, PreviewViewModel
+  views/         screens and widgets
+  core/          theme, Arabic strings, constants
+```
+
+<div dir="rtl">
+
+المعاينة وملف PDF يستعملان محرك التخطيط نفسه والإطارات المتجهة نفسها، ويقيس كل منهما النص بمحركه.
+
+## الفحوص
+
+</div>
+
+```bash
+dart format --set-exit-if-changed .
+flutter analyze
+flutter test
+```
+
+<div dir="rtl">
+
+تتحقق الاختبارات من أن النص لا يتغير: مع التشكيل ودونه، ومع الأرقام العربية والتطويل والمسافات المتعددة والأسطر غير الصالحة.
+
+لإعادة توليد العينة والصور والفيديو (يلزم `PyMuPDF` و `ffmpeg`):
+
+</div>
+
+```bash
+flutter test tool/generate_sample_test.dart
+python tool/pdf_to_png.py docs/sample_output.pdf docs/sample_output_page1.png
+flutter test tool/screenshots_test.dart
+python tool/make_demo.py
+```
+
+<div dir="rtl">
+
+## حدود هذا الإصدار
+
+- قد تنزاح بعض حركات التشكيل قليلاً عن موضعها في ملف PDF. النص المحفوظ لا يتغير، والمعاينة على الشاشة تضعها في موضعها.
+- لم يُختبر التطبيق بعد على جهاز أندرويد أو محاكٍ.
+
+## الحقوق
+
+© 2026 Abdurrahim Shukri, son of Ahmed Shukri — عبد الرحيم شكري بن أحمد شكري. All rights reserved.
+
+الشيفرة منشورة للقراءة والمراجعة، وشروطها في [LICENSE](LICENSE). تراخيص الخطوط والمكتبات في [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+</div>
+
+---
+
+## English summary
+
+Arabic Poetry (شعر عربي) is an offline Android app written in Flutter. You type one verse per line with `،،` between the two halves. The app sets the poem in two columns of equal width, first half on the right, and exports a framed A4 PDF that reads right to left.
+
+- The app never corrects or normalises your text. It removes only the separator and the spaces at the edges of each half.
+- It highlights a line that has no clear separator and does not guess where to split it.
+- The preview shows the chosen frame while you type.
+- You get three vector frames, optional kashida for display only, and two bundled OFL fonts.
+- Poems stay on the device as JSON.
+
+Run it with `flutter pub get` and `flutter run`. Build it with `flutter build apk --release`. Flutter's test engine renders the screenshots and the video above. Nobody has run the app on an Android device or emulator yet.
+
+© 2026 Abdurrahim Shukri, son of Ahmed Shukri — عبد الرحيم شكري بن أحمد شكري. All rights reserved.
