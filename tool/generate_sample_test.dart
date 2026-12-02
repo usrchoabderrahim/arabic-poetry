@@ -55,6 +55,5 @@ void main() {
 
     await write('sample_output.pdf', FrameStyle.arabesque, false);
     await write('sample_kashida.pdf', FrameStyle.geometric, true);
-    await write('sample_simple.pdf', FrameStyle.simple, false);
   });
 }
