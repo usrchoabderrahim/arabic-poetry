@@ -86,6 +86,8 @@ flutter run
 
 ## بناء ملف APK
 
+يبني GitHub Actions الملف عند كل رفع إلى `main`، وتجده ضمن مخرجات التشغيل في تبويب Actions. شرح الطريقة في [BUILD_APK_ON_GITHUB.md](docs/BUILD_APK_ON_GITHUB.md). وللبناء على حاسوبك:
+
 </div>
 
 ```bash
