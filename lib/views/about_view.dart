@@ -39,6 +39,12 @@ class AboutView extends StatelessWidget {
             const Text(StringsAr.aboutBody, textAlign: TextAlign.center),
             const SizedBox(height: 24),
             Text(
+              AppInfo.copyrightArabic,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
               // The same words, broken after the dash so no name is split.
               AppInfo.copyright.replaceFirst('— ', '—\n'),
               textDirection: TextDirection.ltr,

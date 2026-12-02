@@ -9,8 +9,8 @@ class AppInfo {
       '© 2026 Abdurrahim Shukri, son of Ahmed Shukri — '
       'عبد الرحيم شكري بن أحمد شكري. All rights reserved.';
 
-  /// Footer printed on every page of an exported poem.
-  static const String pdfFooter =
+  /// Shown inside the app only. Exported PDF files carry no rights line.
+  static const String copyrightArabic =
       '© 2026 عبد الرحيم شكري بن أحمد شكري — جميع الحقوق محفوظة';
 }
 

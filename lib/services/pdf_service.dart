@@ -81,7 +81,6 @@ class PdfService {
           margin: margin,
           buildBackground: (_) => _background(poem.frameStyle),
         ),
-        footer: _footer,
         build: (context) => _content(context, poem, regular),
       ),
     );
@@ -220,25 +219,6 @@ class PdfService {
       FrameGeometry.frame(style, pageFormat.width, pageFormat.height),
     ),
   );
-
-  pw.Widget _footer(pw.Context context) {
-    const style = pw.TextStyle(
-      fontSize: 8.5,
-      color: _green,
-      wordSpacing: _smallTextSpacing,
-    );
-    return pw.Column(
-      mainAxisSize: pw.MainAxisSize.min,
-      children: <pw.Widget>[
-        pw.SizedBox(height: 4),
-        _centered(AppInfo.pdfFooter, style),
-        _centered(
-          StringsAr.page(context.pageNumber, context.pagesCount),
-          style,
-        ),
-      ],
-    );
-  }
 
   pw.Widget _centered(String text, pw.TextStyle style) => pw.SizedBox(
     width: contentWidth,
