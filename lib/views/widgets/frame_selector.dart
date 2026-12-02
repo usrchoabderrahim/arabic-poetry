@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_theme.dart';
 import '../../core/strings_ar.dart';
 import '../../models/frame_style.dart';
-import '../../services/frame_geometry.dart';
 import 'shape_painter.dart';
 
 /// Three page thumbnails, one per frame style.
@@ -30,13 +30,13 @@ class FrameSelector extends StatelessWidget {
                 button: true,
                 selected: style == selected,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppTheme.corners,
                   onTap: () => onSelected(style),
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: AppTheme.corners,
                       border: Border.all(
                         color: style == selected
                             ? scheme.primary
@@ -47,8 +47,8 @@ class FrameSelector extends StatelessWidget {
                     child: Column(
                       children: <Widget>[
                         AspectRatio(
-                          aspectRatio: _FramePainter.page.aspectRatio,
-                          child: CustomPaint(painter: _FramePainter(style)),
+                          aspectRatio: FramePainter.a4.aspectRatio,
+                          child: CustomPaint(painter: FramePainter(style)),
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -66,22 +66,4 @@ class FrameSelector extends StatelessWidget {
       ],
     );
   }
-}
-
-class _FramePainter extends CustomPainter {
-  const _FramePainter(this.style);
-
-  /// A4 in PDF points.
-  static const Size page = Size(595.28, 841.89);
-
-  final FrameStyle style;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / page.width);
-    paintShapes(canvas, FrameGeometry.frame(style, page.width, page.height));
-  }
-
-  @override
-  bool shouldRepaint(_FramePainter oldDelegate) => oldDelegate.style != style;
 }

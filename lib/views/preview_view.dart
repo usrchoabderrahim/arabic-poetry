@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/strings_ar.dart';
 import '../models/poem.dart';
 import '../viewmodels/preview_view_model.dart';
+import 'widgets/bottom_action.dart';
 
 /// Shows the exported pages, with sharing and printing.
 class PreviewView extends StatelessWidget {
@@ -37,18 +38,10 @@ class _PreviewScaffold extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton.icon(
-            onPressed: model.canShare ? model.share : null,
-            icon: const Icon(Icons.share_outlined),
-            label: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 14),
-              child: Text(StringsAr.share),
-            ),
-          ),
-        ),
+      bottomNavigationBar: BottomAction(
+        icon: Icons.share_outlined,
+        label: StringsAr.share,
+        onPressed: model.canShare ? model.share : null,
       ),
       body: _body(model),
     );

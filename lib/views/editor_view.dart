@@ -6,8 +6,10 @@ import '../core/strings_ar.dart';
 import '../models/poem.dart';
 import '../viewmodels/editor_view_model.dart';
 import 'preview_view.dart';
+import 'widgets/bottom_action.dart';
 import 'widgets/faithful_text_field.dart';
 import 'widgets/frame_selector.dart';
+import 'widgets/poem_page.dart';
 import 'widgets/poem_preview.dart';
 import 'widgets/poetry_text_controller.dart';
 
@@ -78,6 +80,11 @@ class _EditorScaffoldState extends State<_EditorScaffold> {
             ),
           ],
         ),
+        bottomNavigationBar: BottomAction(
+          icon: Icons.picture_as_pdf_outlined,
+          label: StringsAr.export,
+          onPressed: _export,
+        ),
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -92,23 +99,36 @@ class _EditorScaffoldState extends State<_EditorScaffold> {
                   onChanged: model.updateTitle,
                 ),
                 const SizedBox(height: 12),
-                FaithfulTextField(
-                  controller: _poet,
-                  decoration: const InputDecoration(
-                    labelText: StringsAr.poetLabel,
-                  ),
-                  onChanged: model.updatePoetName,
-                ),
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: _pickDate,
-                  child: InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: StringsAr.dateLabel,
-                      suffixIcon: Icon(Icons.calendar_today_outlined),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: FaithfulTextField(
+                        controller: _poet,
+                        decoration: const InputDecoration(
+                          labelText: StringsAr.poetLabel,
+                        ),
+                        onChanged: model.updatePoetName,
+                      ),
                     ),
-                    child: Text(model.buildPoem().formattedDate),
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: AppTheme.corners,
+                        onTap: _pickDate,
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: StringsAr.dateLabel,
+                            suffixIcon: Icon(Icons.calendar_today_outlined),
+                          ),
+                          child: Text(
+                            model.buildPoem().formattedDate,
+                            maxLines: 1,
+                            style: theme.textTheme.bodyLarge,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 20),
                 FaithfulTextField(
@@ -117,7 +137,7 @@ class _EditorScaffoldState extends State<_EditorScaffold> {
                   style: const TextStyle(
                     fontFamily: AppTheme.poetryFont,
                     fontFamilyFallback: AppTheme.poetryFallback,
-                    fontSize: 19,
+                    fontSize: 17,
                     height: 1.9,
                   ),
                   decoration: const InputDecoration(
@@ -153,23 +173,19 @@ class _EditorScaffoldState extends State<_EditorScaffold> {
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 12,
-                    ),
-                    child: model.parsed.verseCount == 0
-                        ? const Text(
-                            StringsAr.previewEmpty,
-                            textAlign: TextAlign.center,
-                          )
-                        : PoemPreview(
-                            verses: model.parsed.verses,
-                            useKashida: model.useKashida,
-                          ),
-                  ),
+                PoemPage(
+                  frame: model.frameStyle,
+                  child: model.parsed.verseCount == 0
+                      ? const Text(
+                          StringsAr.previewEmpty,
+                          textAlign: TextAlign.center,
+                        )
+                      : PoemPreview(
+                          verses: model.parsed.verses,
+                          useKashida: model.useKashida,
+                        ),
                 ),
+                const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text(StringsAr.kashida),
@@ -177,21 +193,12 @@ class _EditorScaffoldState extends State<_EditorScaffold> {
                   value: model.useKashida,
                   onChanged: model.toggleKashida,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 16),
                 Text(StringsAr.frameLabel, style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 FrameSelector(
                   selected: model.frameStyle,
                   onSelected: model.selectFrame,
-                ),
-                const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: _export,
-                  icon: const Icon(Icons.picture_as_pdf_outlined),
-                  label: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 14),
-                    child: Text(StringsAr.export),
-                  ),
                 ),
               ],
             ),
