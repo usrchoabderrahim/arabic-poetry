@@ -8,7 +8,13 @@ class StringsAr {
   static const String homeTitle = 'قصائدي';
   static const String newPoem = 'قصيدة جديدة';
   static const String emptyTitle = 'لا توجد قصائد بعد';
-  static const String emptyBody = 'اضغط «قصيدة جديدة» واكتب أول بيت.';
+  static const String emptyBody =
+      'اكتب كل بيت في سطر، وضع «،،» بين الصدر والعجز.';
+
+  /// The bayt shown on the empty home screen.
+  static const String sampleSadr = 'قفا نبك من ذكرى حبيب ومنزل';
+  static const String sampleAjuz = 'بسقط اللوى بين الدخول فحومل';
+
   static const String untitled = 'بدون عنوان';
   static const String delete = 'حذف';
   static const String deleteTitle = 'حذف القصيدة؟';

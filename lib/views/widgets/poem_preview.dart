@@ -12,10 +12,12 @@ class PoemPreview extends StatelessWidget {
     super.key,
     required this.verses,
     required this.useKashida,
+    this.maxFontSize = 22,
   });
 
   static const double _gutter = 28;
-  static const double _maxFontSize = 22;
+
+  final double maxFontSize;
 
   final List<Verse> verses;
   final bool useKashida;
@@ -24,9 +26,9 @@ class PoemPreview extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final layout =
-          const VerseLayoutEngine(
+          VerseLayoutEngine(
             measure: measurePoetry,
-            maxFontSize: _maxFontSize,
+            maxFontSize: maxFontSize,
           ).layout(
             verses,
             maxWidth: constraints.maxWidth,

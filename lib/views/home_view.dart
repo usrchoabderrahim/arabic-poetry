@@ -1,11 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../core/app_theme.dart';
 import '../core/strings_ar.dart';
+import '../models/frame_style.dart';
 import '../models/poem.dart';
+import '../models/verse.dart';
 import '../viewmodels/home_view_model.dart';
 import 'about_view.dart';
 import 'editor_view.dart';
+import 'widgets/poem_page.dart';
+import 'widgets/poem_preview.dart';
 
 /// The list of saved poems.
 class HomeView extends StatelessWidget {
@@ -64,12 +69,13 @@ class _HomeScaffold extends StatelessWidget {
       return const _Message(
         title: StringsAr.emptyTitle,
         body: StringsAr.emptyBody,
+        showSample: true,
       );
     }
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
       itemCount: model.poems.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final poem = model.poems[index];
         return _PoemCard(
@@ -136,25 +142,74 @@ class _PoemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final verseCount = poem.verses.where((v) => !v.isStanzaBreak).length;
+    final theme = Theme.of(context);
+    final verses = <Verse>[
+      for (final verse in poem.verses)
+        if (!verse.isStanzaBreak) verse,
+    ];
     final details = <String>[
       if (poem.poetName.trim().isNotEmpty) poem.poetName,
       poem.formattedDate,
-      StringsAr.verseCount(verseCount),
+      StringsAr.verseCount(verses.length),
     ];
     return Card(
-      child: ListTile(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
         onTap: onOpen,
-        title: Text(
-          poem.title.trim().isEmpty ? StringsAr.untitled : poem.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text(details.join('  ·  ')),
-        trailing: IconButton(
-          icon: const Icon(Icons.delete_outline),
-          tooltip: StringsAr.delete,
-          onPressed: onDelete,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 16, end: 4),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        poem.title.trim().isEmpty
+                            ? StringsAr.untitled
+                            : poem.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: AppTheme.green,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      color: AppTheme.muted,
+                      tooltip: StringsAr.delete,
+                      onPressed: onDelete,
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    // The poem's own first bayt, set as it will print.
+                    if (verses.isNotEmpty)
+                      PoemPreview(
+                        verses: <Verse>[verses.first],
+                        useKashida: poem.useKashida,
+                        maxFontSize: 18,
+                      ),
+                    const SizedBox(height: 4),
+                    Text(
+                      details.join('  ·  '),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppTheme.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -162,21 +217,45 @@ class _PoemCard extends StatelessWidget {
 }
 
 class _Message extends StatelessWidget {
-  const _Message({required this.title, this.body, this.action});
+  const _Message({
+    required this.title,
+    this.body,
+    this.action,
+    this.showSample = false,
+  });
 
   final String title;
   final String? body;
   final Widget? action;
 
+  /// Shows one bayt laid out on a framed page.
+  final bool showSample;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            if (showSample) ...const <Widget>[
+              PoemPage(
+                frame: FrameStyle.arabesque,
+                child: PoemPreview(
+                  verses: <Verse>[
+                    Verse(
+                      sadr: StringsAr.sampleSadr,
+                      ajuz: StringsAr.sampleAjuz,
+                    ),
+                  ],
+                  useKashida: false,
+                ),
+              ),
+              SizedBox(height: 32),
+            ],
             Text(
               title,
               style: theme.textTheme.titleLarge,
@@ -188,7 +267,7 @@ class _Message extends StatelessWidget {
             ],
             if (action != null) ...<Widget>[
               const SizedBox(height: 16),
-              action!,
+              Center(child: action),
             ],
           ],
         ),
