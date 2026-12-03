@@ -3,10 +3,10 @@ class AppInfo {
   const AppInfo._();
 
   static const String name = 'شعر عربي';
-  static const String version = '1.0.0';
+  static const String version = '1.1.0';
 
   static const String copyright =
-      '© 2026 Abdurrahim Shukri, son of Ahmed Shukri — '
+      '© 2026 Abderrahim Chokri, son of Ahmed Chokri — '
       'عبد الرحيم شكري بن أحمد شكري. All rights reserved.';
 
   /// Shown inside the app only. Exported PDF files carry no rights line.

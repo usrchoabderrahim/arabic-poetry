@@ -1,10 +1,10 @@
 name: arabic_poetry
 description: >-
   Write classical Arabic poetry in two hemistich columns and export it as a framed
-  right to left PDF. © 2026 Abdurrahim Shukri, son of Ahmed Shukri —
+  right to left PDF. © 2026 Abderrahim Chokri, son of Ahmed Chokri —
   عبد الرحيم شكري بن أحمد شكري. All rights reserved.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.14.0
