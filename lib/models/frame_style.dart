@@ -2,7 +2,10 @@
 enum FrameStyle {
   simple,
   geometric,
-  arabesque;
+  arabesque,
+  chain,
+  arches,
+  rosettes;
 
   static FrameStyle fromName(String? name) => values.firstWhere(
     (style) => style.name == name,

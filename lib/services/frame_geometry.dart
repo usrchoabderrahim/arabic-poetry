@@ -75,6 +75,9 @@ class FrameGeometry {
         ...lines,
         ..._arabesqueOrnaments(width, height),
       ],
+      FrameStyle.chain => _chain(width, height),
+      FrameStyle.arches => _arches(width, height),
+      FrameStyle.rosettes => _rosettes(width, height),
     };
   }
 
@@ -252,6 +255,217 @@ class FrameGeometry {
     }
     return shapes;
   }
+
+  /// A band of diamonds joined tip to tip between two rules, with a star in
+  /// each corner.
+  static List<FrameShape> _chain(double width, double height) {
+    const inner = _margin + 18;
+    const middle = _margin + 9;
+    const half = 5.5;
+    final shapes = <FrameShape>[
+      _rectangle(_margin, width, height, FrameInk.primary, 2.2),
+      _rectangle(inner, width, height, FrameInk.primary, 0.9),
+    ];
+    for (final side in _sides(width, height)) {
+      for (final (start, size) in _pieces(inner, side.length - inner, 17)) {
+        final (x, y) = side.at(start + size / 2, middle);
+        shapes.addAll(<FrameShape>[
+          _polygon(
+            <(double, double)>[
+              side.at(start, middle),
+              side.at(start + size / 2, middle - half),
+              side.at(start + size, middle),
+              side.at(start + size / 2, middle + half),
+            ],
+            stroke: FrameInk.primary,
+            fill: FrameInk.paper,
+            strokeWidth: 0.9,
+          ),
+          _diamond(x, y, 2, fill: FrameInk.accent),
+        ]);
+      }
+    }
+    for (final corner in _corners(width, height)) {
+      final x = corner.x + corner.sx * middle;
+      final y = corner.y + corner.sy * middle;
+      shapes.addAll(<FrameShape>[
+        _star(
+          x,
+          y,
+          13,
+          stroke: FrameInk.primary,
+          fill: FrameInk.paper,
+          strokeWidth: 1.3,
+        ),
+        _star(x, y, 6.5, fill: FrameInk.accent),
+        _circle(x, y, 2, fill: FrameInk.primary),
+      ]);
+    }
+    return shapes;
+  }
+
+  /// A row of small pointed arches inside a double rule, a bead under each
+  /// point and a medallion in each corner.
+  static List<FrameShape> _arches(double width, double height) {
+    const base = _margin + 8;
+    const depth = 10.0;
+    const first = _margin + 22;
+    final shapes = <FrameShape>[
+      _rectangle(_margin, width, height, FrameInk.primary, 2.2),
+      _rectangle(_margin + 4, width, height, FrameInk.accent, 0.7),
+    ];
+    for (final side in _sides(width, height)) {
+      for (final (start, size) in _pieces(first, side.length - first, 24)) {
+        final middle = start + size / 2;
+        final foot = side.at(start, base);
+        final (ax, ay) = side.at(start, base + depth * 0.65);
+        final (bx, by) = side.at(middle - size * 0.22, base + depth * 0.7);
+        final (tx, ty) = side.at(middle, base + depth);
+        final (cx, cy) = side.at(middle + size * 0.22, base + depth * 0.7);
+        final (dx, dy) = side.at(start + size, base + depth * 0.65);
+        final (ex, ey) = side.at(start + size, base);
+        final (x, y) = side.at(middle, base + depth + 4.5);
+        shapes.addAll(<FrameShape>[
+          FrameShape(
+            <PathStep>[
+              MoveTo(foot.$1, foot.$2),
+              CurveTo(ax, ay, bx, by, tx, ty),
+              CurveTo(cx, cy, dx, dy, ex, ey),
+            ],
+            stroke: FrameInk.primary,
+            strokeWidth: 1.2,
+          ),
+          _circle(x, y, 1.6, fill: FrameInk.accent),
+        ]);
+      }
+    }
+    for (final corner in _corners(width, height)) {
+      final x = corner.x + corner.sx * (base + 3);
+      final y = corner.y + corner.sy * (base + 3);
+      shapes.addAll(<FrameShape>[
+        _star(
+          x,
+          y,
+          14,
+          stroke: FrameInk.primary,
+          fill: FrameInk.paper,
+          strokeWidth: 1.3,
+        ),
+        _circle(x, y, 6, fill: FrameInk.accent),
+        _circle(x, y, 2.4, fill: FrameInk.primary),
+      ]);
+    }
+    return shapes;
+  }
+
+  /// A string of beads between two rules, with eight petalled flowers in the
+  /// corners and halfway along each side.
+  static List<FrameShape> _rosettes(double width, double height) {
+    const middle = _margin + 11;
+    const large = 15.0;
+    const small = 11.0;
+    const clear = 4.0;
+    final shapes = <FrameShape>[
+      _rectangle(_margin + 2, width, height, FrameInk.primary, 1.4),
+      _rectangle(_margin + 20, width, height, FrameInk.accent, 0.7),
+    ];
+    for (final side in _sides(width, height)) {
+      final centre = side.length / 2;
+      for (final (from, to) in <(double, double)>[
+        (middle + large + clear, centre - small - clear),
+        (centre + small + clear, side.length - middle - large - clear),
+      ]) {
+        for (final (index, (start, size)) in _pieces(from, to, 9).indexed) {
+          final (x, y) = side.at(start + size / 2, middle);
+          shapes.add(
+            index.isEven
+                ? _circle(x, y, 2.2, fill: FrameInk.primary)
+                : _circle(x, y, 1.2, fill: FrameInk.accent),
+          );
+        }
+      }
+      final (x, y) = side.at(centre, middle);
+      shapes.addAll(_flower(x, y, small));
+    }
+    for (final corner in _corners(width, height)) {
+      shapes.addAll(
+        _flower(
+          corner.x + corner.sx * middle,
+          corner.y + corner.sy * middle,
+          large,
+        ),
+      );
+    }
+    return shapes;
+  }
+
+  static List<FrameShape> _flower(double x, double y, double radius) {
+    FrameShape petal(double angle) {
+      (double, double) at(double distance, double turn) => (
+        x + distance * radius * math.cos(angle + turn),
+        y + distance * radius * math.sin(angle + turn),
+      );
+      final (ax, ay) = at(0.65, -0.55);
+      final (bx, by) = at(0.98, -0.28);
+      final (tx, ty) = at(1, 0);
+      final (cx, cy) = at(0.98, 0.28);
+      final (dx, dy) = at(0.65, 0.55);
+      return FrameShape(
+        <PathStep>[
+          MoveTo(x, y),
+          CurveTo(ax, ay, bx, by, tx, ty),
+          CurveTo(cx, cy, dx, dy, x, y),
+          const ClosePath(),
+        ],
+        stroke: FrameInk.primary,
+        fill: FrameInk.paper,
+        strokeWidth: 0.9,
+      );
+    }
+
+    return <FrameShape>[
+      for (var i = 0; i < 8; i++) petal(i * math.pi / 4),
+      _circle(x, y, radius * 0.32, fill: FrameInk.accent),
+      _circle(x, y, radius * 0.14, fill: FrameInk.primary),
+    ];
+  }
+
+  /// The four sides of a page. `at` places a point so far along a side and so
+  /// far in from its edge.
+  static List<({double length, (double, double) Function(double, double) at})>
+  _sides(double width, double height) =>
+      <({double length, (double, double) Function(double, double) at})>[
+        (length: width, at: (along, inset) => (along, inset)),
+        (length: width, at: (along, inset) => (along, height - inset)),
+        (length: height, at: (along, inset) => (inset, along)),
+        (length: height, at: (along, inset) => (width - inset, along)),
+      ];
+
+  /// Cuts [from] to [to] into equal pieces about [wanted] long, so a repeated
+  /// ornament always ends exactly at the corner. Each is (start, size).
+  static List<(double, double)> _pieces(double from, double to, double wanted) {
+    final count = math.max(1, ((to - from) / wanted).round());
+    final size = (to - from) / count;
+    return <(double, double)>[
+      for (var i = 0; i < count; i++) (from + i * size, size),
+    ];
+  }
+
+  static FrameShape _polygon(
+    List<(double, double)> points, {
+    FrameInk? stroke,
+    FrameInk? fill,
+    double strokeWidth = 1,
+  }) => FrameShape(
+    <PathStep>[
+      MoveTo(points.first.$1, points.first.$2),
+      for (final (x, y) in points.skip(1)) LineTo(x, y),
+      const ClosePath(),
+    ],
+    stroke: stroke,
+    fill: fill,
+    strokeWidth: strokeWidth,
+  );
 
   static List<({double x, double y, double sx, double sy})> _corners(
     double width,

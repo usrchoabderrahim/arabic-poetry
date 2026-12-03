@@ -1,5 +1,6 @@
 import 'package:arabic_poetry/app.dart';
 import 'package:arabic_poetry/core/strings_ar.dart';
+import 'package:arabic_poetry/models/frame_style.dart';
 import 'package:arabic_poetry/models/poem.dart';
 import 'package:arabic_poetry/repositories/poem_repository.dart';
 import 'package:arabic_poetry/repositories/session_repository.dart';
@@ -273,6 +274,37 @@ void main() {
     await tester.tap(export);
     await tester.pump();
     expect(find.text(StringsAr.exportEmpty), findsOneWidget);
+  });
+
+  testWidgets('offers six frames that stay easy to tap with large text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final repository = MemoryRepository();
+    await start(tester, repository);
+    await open(tester, StringsAr.menuWrite);
+    await tester.enterText(
+      find.byType(TextField).last,
+      'قفا نبك من ذكرى حبيب ومنزل ،، بسقط اللوى',
+    );
+    await tester.pumpAndSettle();
+
+    final names = FrameStyle.values.map(StringsAr.frameName).toList();
+    expect(names.toSet(), hasLength(6));
+    for (final name in names) {
+      final choice = find.ancestor(
+        of: find.text(name),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.getSize(choice.first).width, greaterThan(90), reason: name);
+    }
+    await open(tester, names.last);
+    await tester.tap(find.widgetWithText(TextButton, StringsAr.save));
+    await tester.pumpAndSettle();
+
+    expect(repository.poems.single.frameStyle, FrameStyle.values.last);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('warns that a deletion also reaches the cloud', (tester) async {

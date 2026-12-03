@@ -45,7 +45,8 @@ class StringsAr {
   static const String previewEmpty = 'تظهر الأبيات هنا أثناء الكتابة.';
   static const String frameLabel = 'شكل الإطار';
   static const String kashida = 'تمديد الحروف (كشيدة)';
-  static const String kashidaHelp = 'للعرض فقط، ولا يغير النص المحفوظ.';
+  static const String kashidaHelp =
+      'يظهر في المعاينة وفي ملف PDF، ولا يغير النص المحفوظ.';
   static const String export = 'تصدير PDF';
   static const String exportInvalid = 'صحح الأسطر المعلمة قبل التصدير.';
   static const String exportEmpty = 'اكتب بيتا واحدا على الأقل قبل التصدير.';
@@ -129,5 +130,8 @@ class StringsAr {
     FrameStyle.simple => 'خط مزدوج',
     FrameStyle.geometric => 'زوايا هندسية',
     FrameStyle.arabesque => 'زوايا أرابيسك',
+    FrameStyle.chain => 'سلسلة معينات',
+    FrameStyle.arches => 'أقواس متتالية',
+    FrameStyle.rosettes => 'ورود وحبات',
   };
 }

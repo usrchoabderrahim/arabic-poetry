@@ -39,19 +39,20 @@ void paintShapes(Canvas canvas, List<FrameShape> shapes) {
 }
 
 /// Paints a page frame. [scale] is screen pixels per PDF point. Without it a
-/// whole A4 page is fitted to the width.
+/// page [pageWidth] points wide, A4 by default, is fitted to the width.
 class FramePainter extends CustomPainter {
-  const FramePainter(this.style, {this.scale});
+  const FramePainter(this.style, {this.scale, this.pageWidth = 595.28});
 
   /// A4 in PDF points.
   static const Size a4 = Size(595.28, 841.89);
 
   final FrameStyle style;
   final double? scale;
+  final double pageWidth;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final factor = scale ?? size.width / a4.width;
+    final factor = scale ?? size.width / pageWidth;
     canvas.scale(factor);
     paintShapes(
       canvas,

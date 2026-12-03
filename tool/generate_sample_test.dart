@@ -55,5 +55,11 @@ void main() {
 
     await write('sample_output.pdf', FrameStyle.arabesque, false);
     await write('sample_kashida.pdf', FrameStyle.geometric, true);
+    // SAMPLE_ALL_FRAMES adds one document per frame, to check them by eye.
+    if (environment.containsKey('SAMPLE_ALL_FRAMES')) {
+      for (final frame in FrameStyle.values) {
+        await write('frame_${frame.name}.pdf', frame, true);
+      }
+    }
   });
 }

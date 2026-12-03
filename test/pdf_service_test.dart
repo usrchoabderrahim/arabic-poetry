@@ -44,6 +44,38 @@ int pageCount(Uint8List bytes) =>
         .allMatches(String.fromCharCodes(bytes))
         .length;
 
+/// Frame points, curve handles included, that fall where verses are written.
+List<String> _intruders(
+  FrameStyle frame,
+  double width,
+  double height, {
+  required double top,
+}) {
+  const side = 54.0;
+  bool inside(double x, double y) =>
+      x > side && x < width - side && y > top && y < height - top;
+
+  return <String>[
+    for (final shape in FrameGeometry.frame(frame, width, height))
+      for (final step in shape.steps)
+        for (final (x, y) in switch (step) {
+          MoveTo(:final x, :final y) => <(double, double)>[(x, y)],
+          LineTo(:final x, :final y) => <(double, double)>[(x, y)],
+          CurveTo(
+            :final x1,
+            :final y1,
+            :final x2,
+            :final y2,
+            :final x,
+            :final y,
+          ) =>
+            <(double, double)>[(x1, y1), (x2, y2), (x, y)],
+          ClosePath() => const <(double, double)>[],
+        })
+          if (inside(x, y)) '(${x.round()}, ${y.round()})',
+  ];
+}
+
 void main() {
   final service = bundledPdfService();
 
@@ -58,29 +90,15 @@ void main() {
     });
   }
 
+  // The screen keeps its text 54 points from the sides and 96 from the top and
+  // bottom of a card; the PDF keeps it 60 and 76 points from the paper's edges.
   for (final frame in FrameStyle.values) {
     test('keeps the ${frame.name} frame out of the area verses use', () {
       const page = PdfService.pageFormat;
-      const margin = PdfService.margin;
-      bool inside(double x, double y) =>
-          x > margin.left &&
-          x < page.width - margin.right &&
-          y > margin.top &&
-          y < page.height - margin.bottom;
 
-      final intruders = <String>[
-        for (final shape in FrameGeometry.frame(frame, page.width, page.height))
-          for (final step in shape.steps)
-            for (final (x, y) in switch (step) {
-              MoveTo(:final x, :final y) => <(double, double)>[(x, y)],
-              LineTo(:final x, :final y) => <(double, double)>[(x, y)],
-              CurveTo(:final x, :final y) => <(double, double)>[(x, y)],
-              ClosePath() => const <(double, double)>[],
-            })
-              if (inside(x, y)) '(${x.round()}, ${y.round()})',
-      ];
-
-      expect(intruders, isEmpty);
+      expect(_intruders(frame, page.width, page.height, top: 76), isEmpty);
+      // The shortest card on screen, the preview of a single verse.
+      expect(_intruders(frame, 800, 320, top: 96), isEmpty);
     });
   }
 

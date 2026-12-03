@@ -8,6 +8,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:arabic_poetry/app.dart';
+import 'package:arabic_poetry/core/app_theme.dart';
 import 'package:arabic_poetry/core/strings_ar.dart';
 import 'package:arabic_poetry/models/frame_style.dart';
 import 'package:arabic_poetry/models/poem.dart';
@@ -15,6 +16,7 @@ import 'package:arabic_poetry/services/firebase_api.dart';
 import 'package:arabic_poetry/services/poem_parser.dart';
 import 'package:arabic_poetry/services/poem_sync.dart';
 import 'package:arabic_poetry/viewmodels/cloud_view_model.dart';
+import 'package:arabic_poetry/views/widgets/poem_page.dart';
 import 'package:arabic_poetry/views/widgets/poem_preview.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -236,6 +238,45 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 900);
     await tester.pumpAndSettle();
     await _capture(tester, '$out/editor_keyboard.png');
+    debugDisableShadows = true;
+  });
+
+  testWidgets('every frame around a single verse', (tester) async {
+    debugDisableShadows = false;
+    tester.view.physicalSize = const Size(1080, 3240);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final verses = const PoemParser().parse(_opening).verses;
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _boundary,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: <Widget>[
+                    for (final style in FrameStyle.values) ...<Widget>[
+                      Text(StringsAr.frameName(style)),
+                      PoemPage(
+                        frame: style,
+                        child: PoemPreview(verses: verses, useKashida: true),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _capture(tester, '$out/frames.png');
     debugDisableShadows = true;
   });
 
