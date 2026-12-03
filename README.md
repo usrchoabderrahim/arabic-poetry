@@ -176,7 +176,7 @@ python tool/make_demo.py
 
 ## الحقوق
 
-© 2026 Abdurrahim Shukri, son of Ahmed Shukri — عبد الرحيم شكري بن أحمد شكري. All rights reserved.
+© 2026 Abderrahim Chokri عبد الرحيم شكري. All rights reserved.
 
 الشيفرة منشورة للقراءة والمراجعة، وشروطها في [LICENSE](LICENSE). تراخيص الخطوط والمكتبات في [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
