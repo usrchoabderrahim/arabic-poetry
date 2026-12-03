@@ -64,6 +64,14 @@ class AboutView extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium,
             ),
+            const SizedBox(height: 8),
+            Text(
+              // The same words, broken after the dash so no name is split.
+              AppInfo.copyright.replaceFirst('— ', '—\n'),
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
             const SizedBox(height: 24),
             Center(
               child: OutlinedButton(
@@ -71,7 +79,7 @@ class AboutView extends StatelessWidget {
                   context: context,
                   applicationName: AppInfo.name,
                   applicationVersion: AppInfo.version,
-                  applicationLegalese: AppInfo.copyrightArabic,
+                  applicationLegalese: AppInfo.copyright,
                 ),
                 child: const Text(StringsAr.licenses),
               ),
