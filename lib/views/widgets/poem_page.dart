@@ -25,7 +25,7 @@ class PoemPage extends StatelessWidget {
       color: Colors.white,
       boxShadow: <BoxShadow>[
         BoxShadow(
-          color: Color(0x1A14453D),
+          color: Color(0x1A0F4C8A),
           blurRadius: 16,
           offset: Offset(0, 4),
         ),

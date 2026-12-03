@@ -173,7 +173,7 @@ class _PoemCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleLarge?.copyWith(
-                          color: AppTheme.green,
+                          color: AppTheme.primary,
                         ),
                       ),
                     ),

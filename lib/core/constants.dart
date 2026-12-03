@@ -18,8 +18,8 @@ class AppInfo {
 class Palette {
   const Palette._();
 
-  static const int green = 0xFF14453D;
-  static const int gold = 0xFFA8853F;
-  static const int paper = 0xFFFBF8F1;
-  static const int ink = 0xFF1C1C1A;
+  static const int primary = 0xFF0F4C8A;
+  static const int accent = 0xFF4A90D9;
+  static const int paper = 0xFFFFFFFF;
+  static const int ink = 0xFF13202F;
 }

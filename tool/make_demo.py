@@ -12,7 +12,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FRAMES = ROOT / 'build' / 'demo_frames'
 PAGE = ROOT / 'docs' / 'sample_output_page1.png'
-PAPER = '0xFBF8F1'
+PAPER = '0xF3F7FC'
 WIDTH, HEIGHT = 720, 1560
 
 

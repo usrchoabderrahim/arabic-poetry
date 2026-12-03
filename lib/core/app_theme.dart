@@ -3,18 +3,21 @@ import 'package:material_ui/material_ui.dart';
 import '../services/frame_geometry.dart';
 import 'constants.dart';
 
-/// One look for the whole app: two inks on warm paper, one corner radius,
+/// One look for the whole app: blue inks on white paper, one corner radius,
 /// Amiri for headings and poetry, Noto Naskh Arabic for everything else.
 class AppTheme {
   const AppTheme._();
 
-  static const Color green = Color(Palette.green);
-  static const Color gold = Color(Palette.gold);
+  static const Color primary = Color(Palette.primary);
+  static const Color accent = Color(Palette.accent);
   static const Color paper = Color(Palette.paper);
   static const Color ink = Color(Palette.ink);
-  static const Color line = Color(0xFFE3DAC6);
-  static const Color muted = Color(0xFF5F5B50);
-  static const Color wash = Color(0xFFE9EEE9);
+
+  /// The screen behind the white sheets and cards.
+  static const Color background = Color(0xFFF3F7FC);
+  static const Color line = Color(0xFFD5E2F2);
+  static const Color muted = Color(0xFF52637A);
+  static const Color wash = Color(0xFFE5EFFB);
 
   static const BorderRadius corners = BorderRadius.all(Radius.circular(12));
 
@@ -26,21 +29,26 @@ class AppTheme {
   static const List<String> textFallback = <String>['Amiri'];
 
   static Color inkColor(FrameInk ink) => switch (ink) {
-    FrameInk.primary => green,
-    FrameInk.accent => gold,
+    FrameInk.primary => primary,
+    FrameInk.accent => accent,
     FrameInk.paper => paper,
   };
 
   static ThemeData get light {
-    final scheme = ColorScheme.fromSeed(seedColor: green).copyWith(
-      primary: green,
+    final scheme = ColorScheme.fromSeed(seedColor: primary).copyWith(
+      primary: primary,
       onPrimary: paper,
       primaryContainer: wash,
-      onPrimaryContainer: green,
-      secondary: gold,
+      onPrimaryContainer: primary,
+      secondary: accent,
       secondaryContainer: wash,
-      onSecondaryContainer: green,
-      surface: paper,
+      onSecondaryContainer: primary,
+      tertiary: accent,
+      onTertiary: paper,
+      tertiaryContainer: wash,
+      onTertiaryContainer: primary,
+      surfaceTint: primary,
+      surface: background,
       onSurface: ink,
       onSurfaceVariant: muted,
       surfaceContainerLowest: Colors.white,
@@ -69,16 +77,16 @@ class AppTheme {
         );
 
     return base.copyWith(
-      scaffoldBackgroundColor: paper,
+      scaffoldBackgroundColor: background,
       textTheme: base.textTheme.copyWith(
         headlineMedium: heading(base.textTheme.headlineMedium),
         titleLarge: heading(base.textTheme.titleLarge),
         titleMedium: heading(base.textTheme.titleMedium)
-            ?.copyWith(color: green, fontSize: 19),
+            ?.copyWith(color: primary, fontSize: 19),
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: paper,
-        foregroundColor: green,
+        backgroundColor: background,
+        foregroundColor: primary,
         centerTitle: true,
         scrolledUnderElevation: 0,
         titleTextStyle: TextStyle(
@@ -86,7 +94,7 @@ class AppTheme {
           fontFamilyFallback: poetryFallback,
           fontSize: 24,
           fontWeight: FontWeight.w700,
-          color: green,
+          color: primary,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -94,7 +102,7 @@ class AppTheme {
         fillColor: Colors.white,
         border: field(line),
         enabledBorder: field(line),
-        focusedBorder: field(green, 2),
+        focusedBorder: field(primary, 2),
       ),
       cardTheme: const CardThemeData(
         color: Colors.white,
@@ -112,14 +120,14 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: buttonSize,
           shape: shape,
-          side: const BorderSide(color: green),
+          side: const BorderSide(color: primary),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(minimumSize: buttonSize, shape: shape),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: green,
+        backgroundColor: primary,
         foregroundColor: paper,
         shape: shape,
       ),

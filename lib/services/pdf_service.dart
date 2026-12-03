@@ -132,7 +132,7 @@ class PdfService {
             style: pw.TextStyle(
               fontSize: 28,
               fontWeight: pw.FontWeight.bold,
-              color: _green,
+              color: _primary,
             ),
           ),
         ),
@@ -272,12 +272,12 @@ class PdfService {
     }
   }
 
-  static const PdfColor _green = PdfColor.fromInt(Palette.green);
+  static const PdfColor _primary = PdfColor.fromInt(Palette.primary);
   static const PdfColor _ink = PdfColor.fromInt(Palette.ink);
 
   static PdfColor _color(FrameInk ink) => switch (ink) {
-    FrameInk.primary => _green,
-    FrameInk.accent => const PdfColor.fromInt(Palette.gold),
+    FrameInk.primary => _primary,
+    FrameInk.accent => const PdfColor.fromInt(Palette.accent),
     FrameInk.paper => PdfColors.white,
   };
 }
