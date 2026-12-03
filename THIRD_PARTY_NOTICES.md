@@ -15,7 +15,7 @@ The font files are bundled unmodified. The app never downloads fonts.
 
 | Package | License |
 |---|---|
-| Flutter, `material_ui`, `path_provider` | BSD 3-Clause |
+| Flutter, `material_ui`, `path_provider`, `http` | BSD 3-Clause |
 | `pdf`, `printing` | Apache 2.0 |
 | `provider` | MIT |
 

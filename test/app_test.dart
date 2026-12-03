@@ -2,8 +2,16 @@ import 'package:arabic_poetry/app.dart';
 import 'package:arabic_poetry/core/strings_ar.dart';
 import 'package:arabic_poetry/models/poem.dart';
 import 'package:arabic_poetry/repositories/poem_repository.dart';
+import 'package:arabic_poetry/repositories/session_repository.dart';
+import 'package:arabic_poetry/services/firebase_api.dart';
+import 'package:arabic_poetry/services/poem_parser.dart';
+import 'package:arabic_poetry/services/poem_sync.dart';
+import 'package:arabic_poetry/viewmodels/cloud_view_model.dart';
 import 'package:arabic_poetry/views/widgets/poem_preview.dart';
+import 'package:arabic_poetry/models/cloud_session.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'pdf_service_test.dart' show bundledPdfService;
@@ -26,6 +34,43 @@ class MemoryRepository implements PoemRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class MemorySessions implements SessionRepository {
+  MemorySessions([this.session]);
+
+  CloudSession? session;
+
+  @override
+  Future<CloudSession?> load() async => session;
+
+  @override
+  Future<void> save(CloudSession session) async => this.session = session;
+
+  @override
+  Future<void> clear() async => session = null;
+}
+
+/// A build with a key, on a phone with no connection.
+CloudViewModel offlineCloud(
+  PoemRepository repository, [
+  CloudSession? session,
+]) {
+  final api = FirebaseApi(
+    config: const CloudConfig(apiKey: 'key', projectId: 'demo'),
+    client: MockClient((_) async => throw http.ClientException('offline')),
+  );
+  return CloudViewModel(
+    backend: CloudBackend(
+      api: api,
+      sessions: MemorySessions(session),
+      sync: PoemSync(
+        api: api,
+        repository: repository,
+        pdf: bundledPdfService(),
+      ),
+    ),
+  );
 }
 
 void main() {
@@ -96,5 +141,49 @@ void main() {
     await tester.tap(export);
     await tester.pump();
     expect(find.text(StringsAr.exportEmpty), findsOneWidget);
+  });
+
+  testWidgets('warns that a signed in deletion also reaches the cloud', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final repository = MemoryRepository()
+      ..poems.add(
+        Poem(
+          id: '1',
+          title: 'معلقة',
+          poetName: '',
+          date: DateTime(2026, 12, 3),
+          verses: const PoemParser()
+              .parse('قفا نبك من ذكرى حبيب ومنزل ،، بسقط اللوى')
+              .verses,
+          sourceText: 'قفا نبك من ذكرى حبيب ومنزل ،، بسقط اللوى',
+        ),
+      );
+    final cloud = offlineCloud(
+      repository,
+      CloudSession(
+        uid: 'u1',
+        email: 'a@example.com',
+        idToken: 'token',
+        refreshToken: 'refresh',
+        expiresAt: DateTime(2100),
+      ),
+    );
+
+    await tester.pumpWidget(
+      ArabicPoetryApp(
+        repository: repository,
+        pdfService: bundledPdfService(),
+        cloud: cloud,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(StringsAr.delete));
+    await tester.pumpAndSettle();
+
+    expect(find.text(StringsAr.deleteBodyCloud), findsOneWidget);
   });
 }

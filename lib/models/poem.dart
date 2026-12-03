@@ -11,6 +11,7 @@ class Poem {
     this.sourceText = '',
     this.frameStyle = FrameStyle.simple,
     this.useKashida = false,
+    this.updatedAt = 0,
   });
 
   factory Poem.fromJson(Map<String, dynamic> json) => Poem(
@@ -25,6 +26,7 @@ class Poem {
     sourceText: json['sourceText'] as String? ?? '',
     frameStyle: FrameStyle.fromName(json['frameStyle'] as String?),
     useKashida: json['useKashida'] as bool? ?? false,
+    updatedAt: json['updatedAt'] as int? ?? 0,
   );
 
   final String id;
@@ -42,6 +44,22 @@ class Poem {
   /// Kashida is a rendering choice. It never changes [verses].
   final bool useKashida;
 
+  /// When the poem last changed, in milliseconds since 1970. The cloud copy
+  /// uses it to tell which side is newer.
+  final int updatedAt;
+
+  Poem stamped(int updatedAt) => Poem(
+    id: id,
+    title: title,
+    poetName: poetName,
+    date: date,
+    verses: verses,
+    sourceText: sourceText,
+    frameStyle: frameStyle,
+    useKashida: useKashida,
+    updatedAt: updatedAt,
+  );
+
   /// The date as `yyyy/MM/dd`, with the digits left as they are.
   String get formattedDate =>
       '${_pad(date.year, 4)}/${_pad(date.month, 2)}/${_pad(date.day, 2)}';
@@ -55,6 +73,7 @@ class Poem {
     'verses': <Map<String, dynamic>>[for (final v in verses) v.toJson()],
     'frameStyle': frameStyle.name,
     'useKashida': useKashida,
+    'updatedAt': updatedAt,
   };
 
   static String _pad(int value, int width) =>

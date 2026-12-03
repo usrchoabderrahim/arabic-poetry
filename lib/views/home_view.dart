@@ -6,8 +6,10 @@ import '../core/strings_ar.dart';
 import '../models/frame_style.dart';
 import '../models/poem.dart';
 import '../models/verse.dart';
+import '../viewmodels/cloud_view_model.dart';
 import '../viewmodels/home_view_model.dart';
 import 'about_view.dart';
+import 'account_view.dart';
 import 'editor_view.dart';
 import 'widgets/poem_page.dart';
 import 'widgets/poem_preview.dart';
@@ -18,7 +20,9 @@ class HomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider<HomeViewModel>(
-    create: (context) => HomeViewModel(repository: context.read())..load(),
+    create: (context) =>
+        HomeViewModel(repository: context.read(), cloud: context.read())
+          ..load(),
     child: const _HomeScaffold(),
   );
 }
@@ -33,6 +37,15 @@ class _HomeScaffold extends StatelessWidget {
       appBar: AppBar(
         title: const Text(StringsAr.homeTitle),
         actions: <Widget>[
+          IconButton(
+            icon: Icon(
+              context.watch<CloudViewModel>().isSignedIn
+                  ? Icons.cloud_done_outlined
+                  : Icons.cloud_outlined,
+            ),
+            tooltip: StringsAr.cloud,
+            onPressed: () => _openAccount(context),
+          ),
           IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: StringsAr.about,
@@ -87,6 +100,14 @@ class _HomeScaffold extends StatelessWidget {
     );
   }
 
+  Future<void> _openAccount(BuildContext context) async {
+    final model = context.read<HomeViewModel>();
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const AccountView()));
+    // Signing in may have brought poems from the cloud.
+    await model.load();
+  }
+
   Future<void> _openEditor(BuildContext context, Poem? poem) async {
     final model = context.read<HomeViewModel>();
     await Navigator.of(context)
@@ -97,11 +118,14 @@ class _HomeScaffold extends StatelessWidget {
   Future<void> _confirmDelete(BuildContext context, Poem poem) async {
     final model = context.read<HomeViewModel>();
     final messenger = ScaffoldMessenger.of(context);
+    final signedIn = context.read<CloudViewModel>().isSignedIn;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text(StringsAr.deleteTitle),
-        content: const Text(StringsAr.deleteBody),
+        content: Text(
+          signedIn ? StringsAr.deleteBodyCloud : StringsAr.deleteBody,
+        ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.pop(context, false),

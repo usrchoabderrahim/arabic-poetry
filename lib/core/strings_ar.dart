@@ -19,6 +19,8 @@ class StringsAr {
   static const String delete = 'حذف';
   static const String deleteTitle = 'حذف القصيدة؟';
   static const String deleteBody = 'ستحذف هذه القصيدة من الجهاز.';
+  static const String deleteBodyCloud =
+      'ستحذف هذه القصيدة من الجهاز ومن النسخة السحابية.';
   static const String deleted = 'حذفت القصيدة';
   static const String undo = 'تراجع';
   static const String cancel = 'إلغاء';
@@ -59,6 +61,51 @@ class StringsAr {
   static const String pdfError = 'تعذر إنشاء ملف PDF.';
   static const String share = 'مشاركة PDF';
   static const String printAction = 'طباعة';
+
+  // Cloud
+  static const String cloud = 'النسخ السحابي';
+  static const String cloudIntro =
+      'سجل الدخول لتحفظ قصائدك وملفات PDF في السحابة وتستعيدها على أي هاتف.';
+  static const String cloudMissing =
+      'بنيت هذه النسخة دون مفتاح السحابة. قصائدك محفوظة على هذا الهاتف.';
+  static const String emailLabel = 'البريد الإلكتروني';
+  static const String passwordLabel = 'كلمة المرور';
+  static const String signIn = 'تسجيل الدخول';
+  static const String signUp = 'إنشاء حساب';
+  static const String signOut = 'تسجيل الخروج';
+  static const String signOutNote = 'تبقى القصائد على هذا الهاتف بعد الخروج.';
+  static const String syncNow = 'مزامنة الآن';
+  static const String notSynced = 'لم تتم المزامنة بعد.';
+  static const String fillBoth = 'اكتب البريد وكلمة المرور.';
+
+  static String lastSync(DateTime time) {
+    String two(int value) => value.toString().padLeft(2, '0');
+    return 'آخر مزامنة: ${two(time.hour)}:${two(time.minute)}';
+  }
+
+  /// What to tell the user when Firebase answers with [code].
+  static String cloudError(String code) => switch (code) {
+    'NETWORK' => 'تعذر الاتصال. قصائدك باقية على الهاتف.',
+    'EMAIL_EXISTS' => 'هذا البريد مسجل من قبل. استعمل تسجيل الدخول.',
+    'INVALID_LOGIN_CREDENTIALS' ||
+    'INVALID_PASSWORD' ||
+    'EMAIL_NOT_FOUND' => 'البريد أو كلمة المرور غير صحيحة.',
+    'INVALID_EMAIL' => 'اكتب بريدا صحيحا.',
+    'WEAK_PASSWORD' => 'كلمة المرور قصيرة. اكتب ستة أحرف على الأقل.',
+    'TOO_MANY_ATTEMPTS_TRY_LATER' => 'محاولات كثيرة. انتظر قليلا.',
+    'ADMIN_ONLY_OPERATION' => 'إنشاء الحسابات الجديدة مغلق.',
+    'OPERATION_NOT_ALLOWED' ||
+    'CONFIGURATION_NOT_FOUND' => 'فعل الدخول بالبريد في إعدادات Firebase.',
+    'API_KEY_INVALID' => 'مفتاح السحابة غير صحيح.',
+    'PERMISSION_DENIED' => 'رفضت قاعدة البيانات الطلب. راجع قواعدها.',
+    'NOT_FOUND' => 'لم تنشأ قاعدة Firestore بعد.',
+    'RESOURCE_EXHAUSTED' => 'نفدت الحصة المجانية. حاول لاحقا.',
+    'TOKEN_EXPIRED' ||
+    'INVALID_REFRESH_TOKEN' ||
+    'USER_DISABLED' ||
+    'USER_NOT_FOUND' => 'انتهت الجلسة. سجل الدخول من جديد.',
+    _ => 'تعذرت المزامنة ($code).',
+  };
 
   // About
   static const String about = 'حول التطبيق';

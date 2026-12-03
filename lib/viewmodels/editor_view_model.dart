@@ -15,6 +15,7 @@ class EditorViewModel extends ChangeNotifier {
     Poem? poem,
     DateTime Function() now = DateTime.now,
   }) : isNew = poem == null,
+       _isStored = poem != null,
        _id = poem?.id ?? now().microsecondsSinceEpoch.toString(),
        _title = poem?.title ?? '',
        _poetName = poem?.poetName ?? '',
@@ -42,6 +43,7 @@ class EditorViewModel extends ChangeNotifier {
   FrameStyle _frameStyle;
   bool _useKashida;
   bool _hasChanges = false;
+  bool _isStored;
   late ParseResult _parsed;
 
   String get title => _title;
@@ -103,12 +105,16 @@ class EditorViewModel extends ChangeNotifier {
 
   /// Saves the poem. Returns false when the device refused the write.
   Future<bool> save() async {
+    // Writing back an untouched poem could overwrite a newer copy that
+    // arrived from the cloud while it was open.
+    if (_isStored && !_hasChanges) return true;
     try {
       await _repository.save(buildPoem());
     } on Exception {
       return false;
     }
     _hasChanges = false;
+    _isStored = true;
     notifyListeners();
     return true;
   }
