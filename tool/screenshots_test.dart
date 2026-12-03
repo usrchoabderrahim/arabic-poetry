@@ -12,13 +12,14 @@ import 'package:arabic_poetry/core/strings_ar.dart';
 import 'package:arabic_poetry/models/frame_style.dart';
 import 'package:arabic_poetry/models/poem.dart';
 import 'package:arabic_poetry/services/poem_parser.dart';
+import 'package:arabic_poetry/viewmodels/cloud_view_model.dart';
 import 'package:arabic_poetry/views/widgets/poem_preview.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../test/app_test.dart' show MemoryRepository;
+import '../test/app_test.dart' show MemoryRepository, offlineCloud;
 import '../test/pdf_service_test.dart' show bundledPdfService;
 
 const String _title = 'معلقة امرئ القيس';
@@ -81,7 +82,11 @@ Poem _poem(String id, String title, String text, FrameStyle frame) => Poem(
   useKashida: false,
 );
 
-Future<void> _start(WidgetTester tester, MemoryRepository repository) async {
+Future<void> _start(
+  WidgetTester tester,
+  MemoryRepository repository, [
+  CloudViewModel? cloud,
+]) async {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 3;
   tester.view.padding = const FakeViewPadding(top: 72);
@@ -92,6 +97,7 @@ Future<void> _start(WidgetTester tester, MemoryRepository repository) async {
       child: ArabicPoetryApp(
         repository: repository,
         pdfService: bundledPdfService(),
+        cloud: cloud,
       ),
     ),
   );
@@ -164,6 +170,16 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     await _capture(tester, '$out/editor_invalid.png');
+    debugDisableShadows = true;
+  });
+
+  testWidgets('account screen', (tester) async {
+    debugDisableShadows = false;
+    final repository = MemoryRepository();
+    await _start(tester, repository, offlineCloud(repository));
+    await tester.tap(find.byTooltip(StringsAr.cloud));
+    await tester.pumpAndSettle();
+    await _capture(tester, '$out/account.png');
     debugDisableShadows = true;
   });
 

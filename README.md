@@ -2,7 +2,7 @@
 
 # شعر عربي
 
-اكتب القصيدة كما تُروى، بيتاً في كل سطر، فيضعها التطبيق في عمودين متساويين، صدراً عن اليمين وعجزاً عن اليسار، ثم يخرجها في ملف PDF بقياس A4 وإطار مزخرف. يعمل دون اتصال، ولا يغير حرفاً مما كتبت.
+اكتب القصيدة كما تُروى، بيتاً في كل سطر، فيضعها التطبيق في عمودين متساويين، صدراً عن اليمين وعجزاً عن اليسار، ثم يخرجها في ملف PDF بقياس A4 وإطار مزخرف. يعمل دون اتصال، ولا يغير حرفاً مما كتبت، ويستطيع أن يحفظ نسخة من قصائدك وملفاتها في سحابة مجانية.
 
 <p align="center">
   <img src="docs/demo.gif" width="300" alt="كتابة الأبيات ثم المعاينة ثم صفحة PDF">
@@ -18,6 +18,7 @@
 | يبدل المصحح الإملائي الكلمات والهمزات | أدوات التصحيح في لوحة المفاتيح معطلة، والنص يحفظ ويعرض ويطبع كما كتب |
 | لا ينتبه الكاتب إلى بيت ناقص | يُظلل السطر الذي بلا فاصلة، ولا يخمن التطبيق موضع القسمة |
 | يحتاج الإطار إلى برنامج تصميم | ثلاثة إطارات مرسومة للتطبيق، تتكرر على كل صفحة |
+| تضيع القصائد مع الهاتف | نسخة سحابية اختيارية تستعيدها على هاتف آخر بحسابك |
 
 ## المزايا
 
@@ -27,7 +28,8 @@
 - تمديد الحروف (كشيدة) اختياري، وهو للعرض فقط ولا يدخل النص المحفوظ.
 - ملف PDF من اليمين إلى اليسار: العنوان والشاعر والتاريخ في الصفحة الأولى، والإطار على كل صفحة دون أي تذييل، ولا يُقسم بيت بين صفحتين.
 - مشاركة الملف وطباعته دون طلب إذن للتخزين.
-- خطا Amiri و Noto Naskh Arabic مضمّنان، فلا يحمّل التطبيق شيئاً من الشبكة.
+- نسخ سحابي اختياري على خطة Firebase المجانية: تُرفع القصيدة وملف PDF إلى حسابك، وتنتقل التعديلات والحذف بين هواتفك، ويربح آخر تعديل. شرح التشغيل في [CLOUD_SETUP.md](docs/CLOUD_SETUP.md).
+- خطا Amiri و Noto Naskh Arabic مضمّنان، فلا يحمّل التطبيق خطوطاً من الشبكة.
 
 ## صور
 
@@ -40,6 +42,7 @@
   <img src="docs/screenshots/home_empty.png" width="230" alt="الشاشة الأولى">
   <img src="docs/screenshots/editor_frames.png" width="230" alt="اختيار الإطار">
   <img src="docs/screenshots/about.png" width="230" alt="حول التطبيق">
+  <img src="docs/screenshots/account.png" width="230" alt="تسجيل الدخول للنسخ السحابي">
 </p>
 
 الصور والفيديو مولّدة من شيفرة التطبيق بمحرك اختبارات Flutter، وليست ملتقطة من هاتف.
@@ -97,7 +100,7 @@ flutter build apk --release --split-per-abi
 
 <div dir="rtl">
 
-تظهر الملفات في `build/app/outputs/flutter-apk/`. للتوقيع بمفتاحك أنشئ مخزن مفاتيح:
+تظهر الملفات في `build/app/outputs/flutter-apk/`. لتشغيل النسخ السحابي أضف إلى أمر البناء `--dart-define-from-file=cloud.json`، أو أضف السرّين إلى المستودع كما في [CLOUD_SETUP.md](docs/CLOUD_SETUP.md). دونهما يعمل التطبيق على الهاتف وحده. للتوقيع بمفتاحك أنشئ مخزن مفاتيح:
 
 </div>
 
@@ -130,10 +133,11 @@ storeFile=upload-keystore.jks
 
 ```text
 lib/
-  models/        Poem, Verse, FrameStyle, ParseResult
-  services/      PoemParser, VerseLayoutEngine, Kashida, FrameGeometry, PdfService
-  repositories/  PoemRepository: JSON file on the device
-  viewmodels/    HomeViewModel, EditorViewModel, PreviewViewModel
+  models/        Poem, Verse, FrameStyle, ParseResult, CloudSession
+  services/      PoemParser, VerseLayoutEngine, Kashida, FrameGeometry, PdfService,
+                 FirebaseApi, PoemSync
+  repositories/  PoemRepository: JSON file on the device; SessionRepository
+  viewmodels/    HomeViewModel, EditorViewModel, PreviewViewModel, CloudViewModel
   views/         screens and widgets
   core/          theme, Arabic strings, constants
 ```
@@ -154,7 +158,7 @@ flutter test
 
 <div dir="rtl">
 
-تتحقق الاختبارات من أن النص لا يتغير: مع التشكيل ودونه، ومع الأرقام العربية والتطويل والمسافات المتعددة والأسطر غير الصالحة.
+تتحقق الاختبارات من أن النص لا يتغير: مع التشكيل ودونه، ومع الأرقام العربية والتطويل والمسافات المتعددة والأسطر غير الصالحة، وبعد الذهاب إلى السحابة والرجوع منها.
 
 لإعادة توليد العينة والصور والفيديو (يلزم `PyMuPDF` و `ffmpeg`):
 
@@ -172,7 +176,9 @@ python tool/make_demo.py
 ## حدود هذا الإصدار
 
 - قد تنزاح بعض حركات التشكيل قليلاً عن موضعها في ملف PDF. النص المحفوظ لا يتغير، والمعاينة على الشاشة تضعها في موضعها.
-- لم يُختبر التطبيق بعد على جهاز أندرويد أو محاكٍ.
+- لا تعمل الفحوص الآلية على جهاز أندرويد أو محاكٍ.
+- فُحص النسخ السحابي أمام بديل لـ Firebase في الاختبارات، ولم يُجرَّب بعد مع مشروع حقيقي.
+- ملفات PDF تُحفظ داخل قاعدة البيانات، وما زاد منها على نحو ميغابايت لا يُرفع.
 
 ## الحقوق
 
@@ -186,14 +192,14 @@ python tool/make_demo.py
 
 ## English summary
 
-Arabic Poetry (شعر عربي) is an offline Android app written in Flutter. You type one verse per line with `،،` between the two halves. The app sets the poem in two columns of equal width, first half on the right, and exports a framed A4 PDF that reads right to left.
+Arabic Poetry (شعر عربي) is an Android app written in Flutter that works offline. You type one verse per line with `،،` between the two halves. The app sets the poem in two columns of equal width, first half on the right, and exports a framed A4 PDF that reads right to left.
 
 - The app never corrects or normalises your text. It removes only the separator and the spaces at the edges of each half.
 - It highlights a line that has no clear separator and does not guess where to split it.
 - The preview shows the chosen frame while you type.
 - You get three vector frames, optional kashida for display only, and two bundled OFL fonts.
-- Poems stay on the device as JSON.
+- Poems are saved on the device as JSON. A build with the key of a free Firebase project can also copy poems and their PDFs to your account and bring them back on another phone. The [setup guide](docs/CLOUD_SETUP.md) is in Moroccan Darija.
 
-Run it with `flutter pub get` and `flutter run`. Build it with `flutter build apk --release`. Flutter's test engine renders the screenshots and the video above. Nobody has run the app on an Android device or emulator yet.
+Run it with `flutter pub get` and `flutter run`. Build it with `flutter build apk --release`. Flutter's test engine renders the screenshots and the video above. No automated check runs on an Android device or emulator, and the cloud copy has only been tested against a stand-in for Firebase.
 
 © 2026 Abderrahim Chokri — عبد الرحيم شكري. All rights reserved.
