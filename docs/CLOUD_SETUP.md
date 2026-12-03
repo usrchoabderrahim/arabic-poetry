@@ -58,34 +58,34 @@
 ## ٦. قبل البناء: رد البال
 
 - المفتاح والرمز كيكونو **وسط ملف APK**. الرمز القصير كيحمي من الغلط، ماشي من واحد عندو الملف.
-- المستودع إلا كان **Public**، أي واحد داخل لـ GitHub يقدر ينزل ملف APK من **Actions**. عندك جوج اختيارات قبل ما تبني بالمفاتيح:
-  - ترد المستودع **Private** (**Settings** ثم **General** ثم **Change visibility**). حتى حد ما يشوفو من غيرك، ودقائق البناء كتولي من حصة مجانية شهرية.
-  - تخليه **Public** وتزيد `retention-days: 1` فخطوة رفع APK، فكيبقى الملف متاح غير نهار واحد.
+- هاد المستودع **Public**، وأي واحد داخل لـ GitHub يقدر ينزل ملفات APK اللي كيبني. على داكشي **ما تحط حتى secret فيه**. البناء بالسحابة كيدار فمستودع **Private** بوحدو (الخطوة ٧).
 - كل بناء فـ GitHub كيتسنى بمفتاح تجربة جديد، فـ Android ما كيقبلش يثبت الجديد فوق القديم. وإلا مسحتي القديم كتمشي القصائد اللي فالهاتف. قبل ما تمسحو، تأكد بلي القصائد وصلات للسحابة (فصفحة **استرجاع القصائد** كيبان وقت آخر حفظ)، ولا شارك ملفات PDF.
 
-## ٧. حط الثلاثة فـ GitHub وبني
+## ٧. بني من المستودع الخاص
 
-كتب الرمز بأرقام لاتينية (0 حتى 9). وإلا ما بانش زر **استرجاع القصائد** فالصفحة الأولى، راه البناء ما فيهش السحابة.
+المستودع الخاص `arabic-poetry-build` فيه ملف بناء واحد: كياخد الكود من هاد المستودع العام، وكيبنيه بالقيم الثلاثة، وكيخلي ملف APK **ثلاث أيام**. حتى حد ما يشوفو من غيرك.
 
-الـ secrets إعدادات مشفرة، ماشي ملفات فالمستودع. تقدر تحطهم بيدك من **Settings** ثم **Secrets and variables** ثم **Actions** ثم **New repository secret**، ولا من الطرفية، وكل أمر كيطلب منك القيمة:
+كتب الرمز بأرقام لاتينية (0 حتى 9). إلا كانت شي قيمة خاوية ولا الرمز غالط، البناء كيحبس.
+
+الـ secrets إعدادات مشفرة، ماشي ملفات فالمستودع. ملي تبغي تبدل شي قيمة، كل أمر كيطلبها منك:
 
 </div>
 
 ```powershell
-gh secret set FIREBASE_API_KEY
+gh secret set FIREBASE_API_KEY --repo usrchoabderrahim/arabic-poetry-build
 ```
 
 ```powershell
-gh secret set FIREBASE_PROJECT_ID
+gh secret set FIREBASE_PROJECT_ID --repo usrchoabderrahim/arabic-poetry-build
 ```
 
 ```powershell
-gh secret set SYNC_CODE
+gh secret set SYNC_CODE --repo usrchoabderrahim/arabic-poetry-build
 ```
 
 <div dir="rtl">
 
-من بعد فتح **Actions**، اختار **build-apk**، وورك على **Run workflow**. ملي يسالي، نزل **arabic-poetry-apk** من أسفل صفحة التشغيل.
+باش تبني، فتح **Actions** فالمستودع الخاص، اختار **build-apk**، وورك على **Run workflow**. ملي يسالي، نزل **arabic-poetry-apk** من أسفل صفحة التشغيل.
 
 إلا كان عندك Android SDK فالبيسي: كوبي `cloud.example.json` وسميه `cloud.json` (مستثنى فـ `.gitignore`)، عمرو، ومن بعد:
 

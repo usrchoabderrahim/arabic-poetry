@@ -103,7 +103,7 @@ flutter build apk --release --split-per-abi
 
 <div dir="rtl">
 
-تظهر الملفات في `build/app/outputs/flutter-apk/`. لتشغيل النسخ السحابي أضف إلى أمر البناء `--dart-define-from-file=cloud.json`، أو أضف السرّين إلى المستودع كما في [CLOUD_SETUP.md](docs/CLOUD_SETUP.md). دونهما يعمل التطبيق على الهاتف وحده. للتوقيع بمفتاحك أنشئ مخزن مفاتيح:
+تظهر الملفات في `build/app/outputs/flutter-apk/`. لتشغيل النسخ السحابي أضف إلى أمر البناء `--dart-define-from-file=cloud.json`، أو ابنِ من مستودع خاص كما في [CLOUD_SETUP.md](docs/CLOUD_SETUP.md). لا تُضف المفاتيح إلى هذا المستودع العام، فبناؤه خالٍ من النسخ السحابي ويعمل التطبيق فيه على الهاتف وحده. للتوقيع بمفتاحك أنشئ مخزن مفاتيح:
 
 </div>
 
