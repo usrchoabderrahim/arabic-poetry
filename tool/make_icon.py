@@ -1,8 +1,7 @@
-"""Draws the original launcher icon: a reed pen writing one bayt.
+"""Draws the original launcher icon: a quill writing in an open book.
 
-The two cream strokes are the two hemistichs, equal in length as on the page.
-The gold lozenge between them is the dot a cut reed leaves, and the pen has
-just lifted from it.
+Two white pages, one white feather and one stroke of ink on a blue ground.
+The ink runs to the right of the nib, because Arabic is written right to left.
 
 Run from the project root:
 
@@ -21,36 +20,34 @@ from PIL import Image, ImageDraw
 
 SIZE = 1024
 SCALE = 4  # supersampling for smooth edges
-GREEN = (24, 82, 72, 255)
-GREEN_DEEP = (11, 44, 39, 255)
-GOLD = (212, 172, 90, 255)
-REED = (196, 150, 74, 255)
-REED_LIGHT = (232, 194, 120, 255)
-REED_DARK = (140, 101, 44, 255)
-CREAM = (250, 244, 229, 255)
+BLUE = (22, 96, 170, 255)
+BLUE_DEEP = (9, 48, 92, 255)
+BLUE_INK = (15, 76, 138, 255)
+BLUE_LIGHT = (74, 144, 217, 255)
+SKY = (160, 201, 244, 255)
+WHITE = (255, 255, 255, 255)
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "icon"
 
 # The drawing is laid out freely; [foreground] centres and sizes it.
-LINE_Y = 700
-PEN_TIP = (506, 622)
-PEN_ANGLE = math.radians(54)
+NIB = (566, 690)
+ANGLE = math.radians(56)
 
 
 def background():
     big = SIZE * 2
-    image = Image.new("RGBA", (big, big), GREEN_DEEP)
+    image = Image.new("RGBA", (big, big), BLUE_DEEP)
     draw = ImageDraw.Draw(image)
     centre = big / 2
     for step in range(120):
         t = step / 119
         r = big * 0.72 * (1 - t)
-        colour = tuple(round(a + (b - a) * t) for a, b in zip(GREEN_DEEP, GREEN))
+        colour = tuple(round(a + (b - a) * t) for a, b in zip(BLUE_DEEP, BLUE))
         draw.ellipse((centre - r, centre - r, centre + r, centre + r), fill=colour)
     return image.resize((SIZE, SIZE), Image.LANCZOS)
 
 
-def curve(p0, p1, p2, p3, steps=40):
+def curve(p0, p1, p2, p3, steps=48):
     """Points along a cubic Bezier curve."""
     points = []
     for i in range(steps + 1):
@@ -65,69 +62,74 @@ def curve(p0, p1, p2, p3, steps=40):
     return points
 
 
-def pen_point(u, v):
-    """[u] runs from the nib along the pen, [v] across it."""
-    dx, dy = math.cos(PEN_ANGLE), -math.sin(PEN_ANGLE)
-    return (PEN_TIP[0] + u * dx - v * dy, PEN_TIP[1] + u * dy + v * dx)
+def page(side, drop=0):
+    """One page of the open book; [side] is -1 for the left and 1 for the right."""
 
+    def at(dx, y):
+        return (512 + side * dx, y + drop)
 
-def band(u0, u1, v0, v1):
-    return [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
-
-
-def pen_shapes():
-    half = 42
-    end = 560
-    # The far end of a reed is a slanted cut through a hollow tube.
-    body = [(138, -half), (end - 26, -half), (end + 18, half), (138, half)]
-    shine = [(150, -26), (end - 17, -26), (end - 8, -13), (150, -13)]
-    shade = [(138, 17), (end - 1, 17), (end + 18, half), (138, half)]
-    joints = [band(u, u + 11, -half - 6, half + 6) for u in (334, 352)]
-    # The nib: a long scooped cut that ends in a slanted writing edge.
-    nib = (
-        curve((0, -9), (46, -20), (96, -half), (196, -half))
-        + curve((196, -half), (150, -8), (150, 12), (178, half))
-        + curve((178, half), (112, half), (62, 30), (24, 13))
-    )
-    slit = [(8, -1), (104, 0), (104, 6), (8, 5)]
     return (
-        [(body, REED), (shine, REED_LIGHT), (shade, REED_DARK)]
-        + [(joint, REED_DARK) for joint in joints]
-        + [(nib, CREAM), (slit, REED_DARK)]
+        curve(at(9, 634), at(90, 568), at(230, 560), at(356, 592))
+        + [at(356, 806)]
+        + curve(at(356, 806), at(230, 776), at(100, 784), at(9, 846))
     )
 
 
-def stroke(right, left):
-    """One written hemistich, drawn from right to left: full, then fine."""
-    steps = 90
+def along(u, v):
+    """[u] runs from the nib up the quill, [v] across it."""
+    dx, dy = math.cos(ANGLE), -math.sin(ANGLE)
+    return (NIB[0] + u * dx - v * dy, NIB[1] + u * dy + v * dx)
+
+
+def feather(grow=0):
+    """The vane, with two nicks on its lower edge. [grow] widens it."""
+    upper = curve((138, -8), (230, -128 - grow), (430, -150 - grow), (590 + grow, -22))
+    lower = (
+        curve((590 + grow, -22), (520, 52 + grow), (452, 94 + grow), (392, 100 + grow))
+        + [(370, 44 + grow), (344, 100 + grow)]
+        + curve((344, 100 + grow), (312, 100 + grow), (290, 96 + grow), (268, 88 + grow))
+        + [(256, 40 + grow), (230, 72 + grow)]
+        + curve((230, 72 + grow), (190, 52 + grow), (160, 28 + grow), (138 - grow, 8))
+    )
+    return [along(u, v) for u, v in upper + lower]
+
+
+def shaft():
+    """The bare quill: a point at the nib, thinning again at the feather's tip."""
+    outline = [(0, 0), (34, -13), (190, -11), (520, -17), (520, -13)]
+    outline += [(190, 9), (34, 13)]
+    return [along(u, v) for u, v in outline]
+
+
+def ink():
+    """The stroke just written, from the right margin to the nib."""
+    points = curve((798, 668), (752, 738), (690, 640), (640, 686), 60)
+    points += curve((640, 686), (614, 712), (590, 712), NIB, 30)
     upper, lower = [], []
-    for i in range(steps + 1):
-        s = i / steps
-        x = right + (left - right) * s
-        y = LINE_Y + 26 * math.sin(math.pi * s) - 18 * s**3
-        half = 2 + 30 * math.sin(math.pi * min(s**0.72, 1)) ** 0.9
-        upper.append((x, y - half * 0.85))
+    for i, (x, y) in enumerate(points):
+        half = 4 + 11 * math.sin(math.pi * i / (len(points) - 1)) ** 0.8
+        upper.append((x, y - half))
         lower.append((x, y + half))
     return upper + lower[::-1]
 
 
-def lozenge(cx, cy, r):
-    return [(cx, cy - r), (cx + r * 0.94, cy), (cx, cy + r), (cx - r * 0.94, cy)]
-
-
 def drawing():
-    shapes = [
-        (stroke(822, 576), CREAM),
-        (stroke(440, 194), CREAM),
-        (lozenge(508, LINE_Y + 8, 46), GOLD),
+    return [
+        (page(-1, drop=30), SKY),
+        (page(1, drop=30), SKY),
+        (page(-1), WHITE),
+        (page(1), WHITE),
+        (ink(), BLUE_INK),
+        # A blue edge keeps the feather apart from the white pages.
+        (feather(grow=17), BLUE_INK),
+        (feather(), WHITE),
+        (shaft(), BLUE_LIGHT),
+        ([along(u, v) for u, v in ((0, 0), (62, -19), (62, 19))], BLUE_INK),
     ]
-    for points, colour in pen_shapes():
-        shapes.append(([pen_point(u, v) for u, v in points], colour))
-    return shapes
 
 
 def foreground(radius):
-    """The pen and the bayt, centred, reaching [radius] pixels from the middle."""
+    """The book and quill, centred, reaching [radius] pixels from the middle."""
     shapes = drawing()
     xs = [x for points, _ in shapes for x, _ in points]
     ys = [y for points, _ in shapes for _, y in points]
@@ -154,7 +156,7 @@ def foreground(radius):
 
 def preview(full, adaptive, path):
     """The icon as a square, in a round launcher mask and at small sizes."""
-    sheet = Image.new("RGB", (1000, 420), (236, 232, 222))
+    sheet = Image.new("RGB", (1000, 420), (236, 240, 246))
     sheet.paste(full.resize((380, 380), Image.LANCZOS), (20, 20))
     visible = adaptive.crop((171, 171, 853, 853)).resize((380, 380), Image.LANCZOS)
     mask = Image.new("L", (380, 380), 0)
@@ -172,10 +174,10 @@ def main():
     back = background()
     back.convert("RGB").save(OUT / "icon_background.png")
     # Launchers crop adaptive icons, so everything stays inside the safe circle.
-    front = foreground(300)
+    front = foreground(318)
     front.save(OUT / "icon_foreground.png")
     full = back.copy()
-    full.alpha_composite(foreground(448))
+    full.alpha_composite(foreground(460))
     full.convert("RGB").save(OUT / "icon.png")
     print("wrote", OUT)
 
