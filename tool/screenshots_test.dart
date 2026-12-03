@@ -85,7 +85,7 @@ Poem _poem(String id, String title, String text, FrameStyle frame) => Poem(
   verses: const PoemParser().parse(text).verses,
   sourceText: text,
   frameStyle: frame,
-  useKashida: false,
+  useKashida: true,
 );
 
 Future<void> _start(
@@ -346,21 +346,14 @@ void main() {
     await tester.tap(find.text(StringsAr.frameName(FrameStyle.arabesque)));
     await tester.pumpAndSettle();
     await frame(1.2);
+    // Kashida starts on. Switching it off shows the difference and matches the
+    // exported page the video ends on.
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     await frame(0.8);
     await tester.ensureVisible(find.byType(PoemPreview));
     await tester.pumpAndSettle();
     await frame(1.8);
-
-    // Kashida off again, to match the exported page the video ends on.
-    await tester.ensureVisible(find.byType(Switch));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(Switch));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byType(PoemPreview));
-    await tester.pumpAndSettle();
-    await frame(1.2);
 
     File('$frames/frames.txt').writeAsStringSync(list.toString());
     debugDisableShadows = true;

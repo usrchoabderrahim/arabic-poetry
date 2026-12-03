@@ -26,7 +26,7 @@
 - قائمة بالقصائد المحفوظة على الجهاز، تعرض مطلع كل قصيدة في عمودين.
 - معاينة حية داخل الإطار المختار أثناء الكتابة.
 - إذا طال شطر عن عموده صغر خط القصيدة كلها، فتبقى الأبيات بقياس واحد.
-- تمديد الحروف (كشيدة) اختياري، ويظهر في المعاينة وفي ملف PDF مع كل الإطارات، وتأخذه كل كلمة تقبل المد، ولا يدخل النص المحفوظ.
+- تمديد الحروف (كشيدة) مفعّل في كل قصيدة جديدة ويمكن إيقافه، ويظهر في المعاينة وفي ملف PDF مع كل الإطارات، وتأخذه كل كلمة تقبل المد، ولا يدخل النص المحفوظ.
 - ملف PDF من اليمين إلى اليسار: العنوان والشاعر والتاريخ في الصفحة الأولى، والإطار على كل صفحة دون أي تذييل، ولا يُقسم بيت بين صفحتين.
 - مشاركة الملف وطباعته دون طلب إذن للتخزين.
 - نسخ سحابي على خطة Firebase المجانية دون حساب: تُرفع القصيدة وملف PDF من تلقاء نفسها تحت رمز من أرقام يُعطى للتطبيق عند بنائه ولا يُكتب في المستودع، وتنتقل التعديلات والحذف بين الهواتف، ويربح آخر تعديل. شرح التشغيل في [CLOUD_SETUP.md](docs/CLOUD_SETUP.md).
@@ -204,7 +204,7 @@ Arabic Poetry (شعر عربي) is an Android app written in Flutter that works 
 - The app never corrects or normalises your text. It removes only the separator and the spaces at the edges of each half.
 - It highlights a line that has no clear separator and does not guess where to split it.
 - The preview shows the chosen frame while you type.
-- You get six vector frames, optional kashida in both the preview and the PDF, and two bundled OFL fonts. Kashida never changes the saved text.
+- You get six vector frames and two bundled OFL fonts. Kashida is on for new poems, can be switched off, shows in both the preview and the PDF, and never changes the saved text.
 - The app opens on a menu with large buttons for writing, reading, restoring and about.
 - Poems are saved on the device as JSON. A build given a free Firebase project and a numeric code also copies poems and their PDFs to the cloud by itself, without any sign-in. The key and the code are build settings and are not in this repository. The [setup guide](docs/CLOUD_SETUP.md) is in Moroccan Darija.
 
