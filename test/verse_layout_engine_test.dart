@@ -143,6 +143,35 @@ void main() {
       );
     });
 
+    test('reaches every word of every hemistich, the longest one too', () {
+      for (final maxWidth in <double>[1000, 240]) {
+        final layout = layoutOf(verses, maxWidth: maxWidth, useKashida: true);
+        final drawn = <(String, HemistichLayout)>[
+          for (
+            var i = 0;
+            i < verses.length;
+            i++
+          ) ...<(String, HemistichLayout)>[
+            (verses[i].sadr, layout.rows[i].sadr!),
+            (verses[i].ajuz, layout.rows[i].ajuz!),
+          ],
+        ];
+
+        for (final (source, cell) in drawn) {
+          expect(
+            Kashida.tatweel.allMatches(cell.text).length,
+            greaterThanOrEqualTo(Kashida.insertionPoints(source).length),
+            reason: '$source at $maxWidth',
+          );
+          expect(
+            widthOf(cell, layout.fontSize),
+            closeTo(layout.columnWidth, 0.001),
+          );
+        }
+        expect(layout.width, lessThanOrEqualTo(maxWidth + 0.001));
+      }
+    });
+
     test('never splits lam and alef', () {
       expect(Kashida.insertionPoints('لا لأ لإ لآ'), isEmpty);
     });

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../models/verse.dart';
 import 'kashida.dart';
 
@@ -74,8 +76,10 @@ class VerseLayoutEngine {
 
   static const int _maxTatweelsPerPoint = 12;
 
-  /// Extra room, in ems, that kashida always leaves between two words.
-  static const double _kashidaGap = 0.2;
+  /// Extra room, in ems, that kashida always leaves between two words. The
+  /// tails of ر and و reach into a narrower gap.
+  static const double _kashidaGap = 0.3;
+  static const double _rounding = 0.000001;
   static final RegExp _whitespace = RegExp(r'\s+');
 
   final TextMeasurer measure;
@@ -96,18 +100,27 @@ class VerseLayoutEngine {
         if (!verse.isStanzaBreak) ...<String>[verse.sadr, verse.ajuz],
     ];
 
+    double needed(double fontSize) => _widest(
+      hemistichs,
+      (text) => useKashida
+          ? _widthWithKashida(text, fontSize)
+          : measure(text, fontSize, 0),
+    );
+
     var fontSize = maxFontSize;
-    var widest = _widest(hemistichs, fontSize);
-    if (widest > maxColumn) {
-      fontSize = maxFontSize * maxColumn / widest;
-      widest = _widest(hemistichs, fontSize);
+    var narrowest = needed(fontSize);
+    if (narrowest > maxColumn) {
+      fontSize = maxFontSize * maxColumn / narrowest;
+      narrowest = needed(fontSize);
       // Text width is not perfectly linear in the size, so close the gap.
-      while (widest > maxColumn && fontSize > 1) {
+      while (narrowest > maxColumn && fontSize > 1) {
         fontSize *= 0.99;
-        widest = _widest(hemistichs, fontSize);
+        narrowest = needed(fontSize);
       }
     }
-    final wanted = widest * slack;
+    final roomy =
+        _widest(hemistichs, (text) => measure(text, fontSize, 0)) * slack;
+    final wanted = math.max(roomy, narrowest);
     final columnWidth = hemistichs.isEmpty || wanted > maxColumn
         ? maxColumn
         : wanted;
@@ -129,14 +142,28 @@ class VerseLayoutEngine {
     );
   }
 
-  double _widest(List<String> texts, double fontSize) {
-    var widest = 0.0;
-    for (final text in texts) {
-      final width = measure(text, fontSize, 0);
-      if (width > widest) widest = width;
-    }
-    return widest;
+  double _widest(List<String> texts, double Function(String) widthOf) =>
+      texts.fold(0, (widest, text) => math.max(widest, widthOf(text)));
+
+  /// The narrowest column that holds [source] with one tatweel in every word
+  /// that can take one, and room left between the words.
+  double _widthWithKashida(String source, double fontSize) {
+    final points = _isSingleWord(source)
+        ? const <int>[]
+        : Kashida.insertionPoints(source);
+    if (points.isEmpty) return measure(source, fontSize, 0);
+    final once = Kashida.apply(
+      source,
+      points,
+      List<int>.filled(points.length, 1),
+    );
+    return measure(once, fontSize, 0) + _gapRoom(source, fontSize);
   }
+
+  double _gapRoom(String source, double fontSize) =>
+      _whitespace.allMatches(source).length * fontSize * _kashidaGap;
+
+  bool _isSingleWord(String source) => source.split(_whitespace).length < 2;
 
   HemistichLayout _fill(
     String source,
@@ -145,7 +172,7 @@ class VerseLayoutEngine {
     bool useKashida,
   ) {
     final natural = measure(source, fontSize, 0);
-    if (source.split(_whitespace).length < 2) {
+    if (_isSingleWord(source)) {
       return HemistichLayout(text: source, width: natural, centered: true);
     }
 
@@ -171,8 +198,7 @@ class VerseLayoutEngine {
     final points = Kashida.insertionPoints(source);
     if (points.isEmpty) return source;
 
-    final gaps = _whitespace.allMatches(source).length;
-    final room = columnWidth - gaps * fontSize * _kashidaGap;
+    final room = columnWidth - _gapRoom(source, fontSize) + _rounding;
     final counts = List<int>.filled(points.length, 0);
     var best = source;
     for (var step = 0; step < points.length * _maxTatweelsPerPoint; step++) {
