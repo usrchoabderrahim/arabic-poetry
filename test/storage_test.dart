@@ -106,6 +106,23 @@ void main() {
       expect(editor.sourceText, vowelled);
     });
 
+    test('a new poem starts with kashida on', () {
+      expect(EditorViewModel(repository: repository).useKashida, isTrue);
+    });
+
+    test('a saved poem keeps kashida off when that was chosen', () async {
+      final editor = EditorViewModel(repository: repository)
+        ..updateSourceText('قفا نبك ،، بسقط اللوى')
+        ..toggleKashida(false);
+      expect(await editor.save(), isTrue);
+
+      final reopened = EditorViewModel(
+        repository: repository,
+        poem: (await repository.loadAll()).single,
+      );
+      expect(reopened.useKashida, isFalse);
+    });
+
     test('the editor keeps invalid lines across a save', () async {
       const typed = 'قفا نبك ،، بسقط اللوى\nسطر ناقص';
       final editor = EditorViewModel(repository: repository)

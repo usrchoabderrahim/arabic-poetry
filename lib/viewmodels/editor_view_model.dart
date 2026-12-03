@@ -22,7 +22,8 @@ class EditorViewModel extends ChangeNotifier {
        _date = poem?.date ?? _dayOf(now()),
        _sourceText = poem?.sourceText ?? '',
        _frameStyle = poem?.frameStyle ?? FrameStyle.simple,
-       _useKashida = poem?.useKashida ?? false {
+       // New poems start stretched; a saved poem keeps what was chosen for it.
+       _useKashida = poem?.useKashida ?? true {
     _parsed = _parser.parse(_sourceText);
   }
 
