@@ -62,35 +62,33 @@ class StringsAr {
   static const String share = 'مشاركة PDF';
   static const String printAction = 'طباعة';
 
-  // Cloud
-  static const String cloud = 'النسخ السحابي';
-  static const String cloudIntro =
-      'قصائدك وملفات PDF تحفظ في السحابة من تلقاء نفسها، دون حساب ولا تسجيل دخول.';
-  static const String cloudMissing =
-      'بنيت هذه النسخة دون مفتاح السحابة. قصائدك محفوظة على هذا الهاتف.';
-  static const String codeTitle = 'رمز الاسترجاع';
-  static const String codeNote =
-      'احفظ هذا الرمز في مكان آمن. به تستعيد قصائدك على أي هاتف، '
-      'ومن يملكه يستطيع قراءتها وحذفها.';
-  static const String copyCode = 'نسخ الرمز';
-  static const String codeCopied = 'تم نسخ الرمز';
-  static const String restoreTitle = 'عندك رمز من هاتف آخر؟';
-  static const String codeLabel = 'اكتب الرمز أو ألصقه';
-  static const String restore = 'استعادة القصائد';
+  // Menu
+  static const String menuWrite = 'كتابة قصيدة';
+  static const String menuWriteHelp = 'اكتب أبياتك وأخرجها في ملف PDF';
+  static const String menuPoems = 'قصائدي';
+  static const String menuPoemsHelp = 'اقرأ قصائدك المحفوظة وعدلها';
+  static const String menuRestore = 'استرجاع القصائد';
+  static const String menuRestoreHelp = 'أعد قصائدك إلى هذا الهاتف برمزك';
+  static const String menuAboutHelp = 'ما يفعله التطبيق وكيف تستعمله';
+
+  // Restore
+  static const String restoreIntro = 'اكتب رمزك ثم اضغط الزر.';
+  static const String codeLabel = 'الرمز';
+  static const String restore = 'استرجع قصائدي';
   static const String restored = 'وصلت قصائدك';
-  static const String syncNow = 'مزامنة الآن';
+  static const String automaticNote =
+      'قصائدك تحفظ في السحابة من تلقاء نفسها كلما كان الهاتف متصلا.';
   static const String notSynced = 'لم تتم المزامنة بعد.';
 
   static String lastSync(DateTime time) {
     String two(int value) => value.toString().padLeft(2, '0');
-    return 'آخر مزامنة: ${two(time.hour)}:${two(time.minute)}';
+    return 'آخر حفظ في السحابة: ${two(time.hour)}:${two(time.minute)}';
   }
 
   /// What to tell the user when Firebase answers with [code].
   static String cloudError(String code) => switch (code) {
     'NETWORK' => 'تعذر الاتصال. قصائدك باقية على الهاتف.',
-    'BAD_CODE' => 'الرمز غير صحيح. هو أربعة وعشرون حرفا ورقما.',
-    'EMPTY_CODE' => 'لا توجد قصائد بهذا الرمز. تأكد منه.',
+    'WRONG_CODE' => 'الرمز غير صحيح.',
     'TOO_MANY_ATTEMPTS_TRY_LATER' => 'محاولات كثيرة. انتظر قليلا.',
     'ADMIN_ONLY_OPERATION' ||
     'OPERATION_NOT_ALLOWED' ||
@@ -107,6 +105,13 @@ class StringsAr {
   static const String aboutBody =
       'اكتب الشعر العربي بشطريه وأخرجه في ملف PDF بإطار. يعمل دون اتصال.';
   static const String licenses = 'تراخيص الخطوط والمكتبات';
+  static const String howTitle = 'كيف تستعمله';
+  static const List<String> howSteps = <String>[
+    'من الصفحة الأولى اضغط «كتابة قصيدة».',
+    'اكتب كل بيت في سطر، وضع «،،» بين الصدر والعجز.',
+    'اضغط «حفظ» لتبقى القصيدة في «قصائدي».',
+    'اضغط «تصدير PDF» لترى الصفحة بإطارها وترسلها.',
+  ];
 
   static String lineError(int lineNumber) => 'السطر $lineNumber: $invalidLine';
 

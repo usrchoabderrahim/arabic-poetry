@@ -31,9 +31,8 @@ class FakeFirebase {
       '/v1/projects/demo/databases/(default)/documents/';
 
   /// What docs/firestore.rules allow.
-  static final RegExp _allowed = RegExp(
-    r'^vaults/[0-9A-Z]{24}/(poems|pdfs)(/[^/]+)?$',
-  );
+  /// 2468 is a made up code. The real one is never written in the repository.
+  static final RegExp _allowed = RegExp(r'^vaults/2468/(poems|pdfs)(/[^/]+)?$');
 
   http.Response _json(Object body, [int status = 200]) => http.Response.bytes(
     utf8.encode(jsonEncode(body)),
@@ -101,12 +100,18 @@ class FakeFirebase {
   }
 }
 
-/// One phone: its own storage, sharing the fake cloud.
+/// One phone: its own storage, sharing the fake cloud. [code] is what the app
+/// was built with.
 class Phone {
-  Phone(FakeFirebase firebase, this.directory, DateTime Function() clock) {
+  Phone(
+    FakeFirebase firebase,
+    this.directory,
+    DateTime Function() clock, {
+    String code = '2468',
+  }) {
     repository = PoemRepository(directory: () async => directory, clock: clock);
     final api = FirebaseApi(
-      config: const CloudConfig(apiKey: 'key', projectId: 'demo'),
+      config: CloudConfig(apiKey: 'key', projectId: 'demo', syncCode: code),
       client: MockClient(firebase.handle),
       clock: clock,
     );
@@ -127,11 +132,6 @@ class Phone {
   final Directory directory;
   late final PoemRepository repository;
   late final CloudViewModel cloud;
-
-  /// The code as it is stored, without the dashes shown to the user.
-  String get vault => cloud.code!.replaceAll('-', '');
-
-  String path(String rest) => 'vaults/$vault/$rest';
 
   Future<Poem> only() async => (await repository.loadAll()).single;
 }
@@ -160,13 +160,13 @@ void main() {
 
   void tick() => now = now.add(const Duration(minutes: 1));
 
-  /// Two phones holding the same poem, joined by the first one's code.
+  /// Two phones holding the same poem.
   Future<(Phone, Phone)> twoPhones() async {
     final first = await phone();
     final second = await phone();
     await first.repository.save(written('1', bayt));
     await first.cloud.syncNow();
-    expect(await second.cloud.useCode(first.cloud.code!), isTrue);
+    await second.cloud.syncNow();
     return (first, second);
   }
 
@@ -181,27 +181,17 @@ void main() {
     }
   });
 
-  test('saves to the cloud without anyone signing in', () async {
+  test('saves to the cloud without anyone doing anything', () async {
     final first = await phone();
     await first.repository.save(written('1', bayt));
 
     await first.cloud.syncNow();
 
     expect(first.cloud.error, isNull);
-    expect(first.cloud.code, matches(r'^([0-9A-Z]{4}-){5}[0-9A-Z]{4}$'));
-    expect(firebase.documents, contains(first.path('poems/1')));
+    expect(firebase.documents, contains('vaults/2468/poems/1'));
   });
 
-  test('makes a different code on every phone', () async {
-    final first = await phone();
-    final second = await phone();
-    await first.cloud.start();
-    await second.cloud.start();
-
-    expect(first.cloud.code, isNot(second.cloud.code));
-  });
-
-  test('a second phone receives every poem exactly as typed', () async {
+  test('a new phone receives every poem exactly as typed', () async {
     final vowelled = File('test/fixtures/vowelled_verse.txt')
         .readAsStringSync();
     final texts = <String>[
@@ -210,14 +200,14 @@ void main() {
       bayt,
     ];
     final first = await phone();
-    final second = await phone();
     for (final (index, text) in texts.indexed) {
       await first.repository.save(written('$index', text));
       tick();
     }
     await first.cloud.syncNow();
+    final second = await phone();
 
-    expect(await second.cloud.useCode(first.cloud.code!), isTrue);
+    expect(await second.cloud.restore('2468'), isTrue);
 
     final received = <String, Poem>{
       for (final poem in await second.repository.loadAll()) poem.id: poem,
@@ -229,58 +219,42 @@ void main() {
     }
   });
 
-  test('accepts a code typed loosely', () async {
+  test('accepts the code in any of the keyboard digits', () async {
     final first = await phone();
-    await first.repository.save(written('1', bayt));
-    await first.cloud.syncNow();
-    const digits = '٠١٢٣٤٥٦٧٨٩';
-    final typed = first.cloud.code!
-        .toLowerCase()
-        .replaceAll('-', '  ')
-        .replaceAllMapped(RegExp('[0-9]'), (m) => digits[int.parse(m[0]!)])
-        .replaceAll('٠', 'o')
-        .replaceAll('١', 'l');
-    final second = await phone();
 
-    expect(await second.cloud.useCode(' $typed '), isTrue);
-
-    expect(second.vault, first.vault);
-    expect((await second.only()).sourceText, bayt);
+    for (final typed in <String>['2468', ' 24 68 ', '٢٤٦٨', '۲۴۶۸']) {
+      expect(await first.cloud.restore(typed), isTrue, reason: typed);
+    }
   });
 
-  test('refuses a badly formed code before asking the cloud', () async {
+  test('refuses a wrong code without asking the cloud', () async {
     final first = await phone();
-    await first.cloud.start();
-    final own = first.cloud.code;
 
-    expect(await first.cloud.useCode('1234'), isFalse);
+    for (final typed in <String>['1111', '246', '24680', 'abcd', '']) {
+      expect(await first.cloud.restore(typed), isFalse, reason: typed);
+    }
 
-    expect(first.cloud.error, StringsAr.cloudError(CloudException.badCode));
-    expect(first.cloud.code, own);
+    expect(first.cloud.error, StringsAr.cloudError(CloudException.wrongCode));
     expect(firebase.requests, 0);
   });
 
-  test('keeps its own code when the typed one holds nothing', () async {
-    final first = await phone();
-    await first.repository.save(written('1', bayt));
-    await first.cloud.syncNow();
-    final own = first.cloud.code;
-
-    expect(await first.cloud.useCode(SyncCode.generate()), isFalse);
-
-    expect(first.cloud.error, StringsAr.cloudError(CloudException.emptyCode));
-    expect(first.cloud.code, own);
+  test('a code is digits only, four to twelve of them', () {
+    expect(SyncCode.normalize('١٢٣٤'), '1234');
+    expect(SyncCode.normalize('123456789012'), '123456789012');
+    for (final bad in <String>['123', '1234567890123', '12a4', '12/4']) {
+      expect(SyncCode.normalize(bad), isNull, reason: bad);
+    }
   });
 
-  test('a phone with another code sees nothing', () async {
-    final first = await phone();
-    await first.repository.save(written('1', bayt));
-    await first.cloud.syncNow();
-    final stranger = await phone();
+  test('a build missing one of the three values has no cloud', () {
+    bool isSet(String key, String project, String code) =>
+        CloudConfig(apiKey: key, projectId: project, syncCode: code).isSet;
 
-    await stranger.cloud.syncNow();
-
-    expect(await stranger.repository.loadAll(), isEmpty);
+    expect(isSet('key', 'demo', '2468'), isTrue);
+    expect(isSet('', 'demo', '2468'), isFalse);
+    expect(isSet('key', '', '2468'), isFalse);
+    expect(isSet('key', 'demo', ''), isFalse);
+    expect(isSet('key', 'demo', 'abcd'), isFalse);
   });
 
   test(
@@ -292,11 +266,11 @@ void main() {
 
       await first.cloud.syncNow();
 
-      final pdf = firebase.documents[first.path('pdfs/good')]!['pdf'] as Map;
+      final pdf = firebase.documents['vaults/2468/pdfs/good']!['pdf'] as Map;
       final bytes = base64Decode(pdf['bytesValue'] as String);
       expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
-      expect(firebase.documents, isNot(contains(first.path('pdfs/bad'))));
-      expect(firebase.documents, contains(first.path('poems/bad')));
+      expect(firebase.documents, isNot(contains('vaults/2468/pdfs/bad')));
+      expect(firebase.documents, contains('vaults/2468/poems/bad'));
     },
   );
 
@@ -322,7 +296,7 @@ void main() {
 
     expect(await first.repository.loadAll(), isEmpty);
     expect(await second.repository.loadAll(), isEmpty);
-    expect(firebase.documents, isNot(contains(first.path('pdfs/1'))));
+    expect(firebase.documents, isNot(contains('vaults/2468/pdfs/1')));
   });
 
   test('undoing a synced deletion brings the poem back everywhere', () async {
@@ -354,7 +328,7 @@ void main() {
     expect((await first.only()).title, 'جديد');
   });
 
-  test('refreshes an old token and keeps the code after a restart', () async {
+  test('refreshes an old token after a restart', () async {
     final first = await phone();
     await first.cloud.syncNow();
     now = now.add(const Duration(hours: 2));
@@ -362,43 +336,36 @@ void main() {
 
     await reopened.cloud.syncNow();
 
-    expect(reopened.cloud.code, first.cloud.code);
     expect(reopened.cloud.error, isNull);
     expect(firebase.refreshes, 1);
     expect(firebase.anonymousUsers, 1);
   });
 
-  test('a token that cannot be refreshed is replaced, not the code', () async {
+  test('replaces a token that cannot be refreshed', () async {
     final first = await phone();
-    await first.repository.save(written('1', bayt));
     await first.cloud.syncNow();
-    final own = first.cloud.code;
     now = now.add(const Duration(hours: 2));
     firebase.refreshIsDead = true;
-    tick();
-    await first.repository.save(written('1', bayt, title: 'جديد'));
 
     await first.cloud.syncNow();
 
     expect(first.cloud.error, isNull);
-    expect(first.cloud.code, own);
     expect(firebase.anonymousUsers, 2);
   });
 
-  test('keeps the poems and shows the code with no connection', () async {
+  test('keeps the poems when there is no connection', () async {
     final first = await phone();
     await first.repository.save(written('1', bayt));
     firebase.offline = true;
 
-    expect(await first.cloud.syncNow(), isFalse);
+    expect(await first.cloud.restore('2468'), isFalse);
 
     expect(first.cloud.error, StringsAr.cloudError(CloudException.network));
-    expect(first.cloud.code, isNotNull);
     expect((await first.only()).sourceText, bayt);
 
     firebase.offline = false;
     await first.cloud.syncNow();
-    expect(firebase.documents, contains(first.path('poems/1')));
+    expect(firebase.documents, contains('vaults/2468/poems/1'));
   });
 
   test('does nothing in a build without a key', () async {
@@ -406,8 +373,7 @@ void main() {
 
     expect(cloud.isConfigured, isFalse);
     expect(await cloud.syncNow(), isFalse);
-    expect(await cloud.useCode(SyncCode.generate()), isFalse);
-    expect(cloud.code, isNull);
+    expect(await cloud.restore('2468'), isFalse);
   });
 
   test('still reads poems saved before there was a cloud', () {

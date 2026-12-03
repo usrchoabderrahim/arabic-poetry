@@ -6,7 +6,7 @@ import 'core/constants.dart';
 import 'repositories/poem_repository.dart';
 import 'services/pdf_service.dart';
 import 'viewmodels/cloud_view_model.dart';
-import 'views/home_view.dart';
+import 'views/menu_view.dart';
 
 class ArabicPoetryApp extends StatelessWidget {
   const ArabicPoetryApp({
@@ -38,7 +38,7 @@ class ArabicPoetryApp extends StatelessWidget {
       locale: const Locale('ar'),
       supportedLocales: const <Locale>[Locale('ar')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: const HomeView(),
+      home: const MenuView(),
     ),
   );
 }

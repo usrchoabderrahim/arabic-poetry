@@ -9,7 +9,6 @@ import 'dart:ui' as ui;
 
 import 'package:arabic_poetry/app.dart';
 import 'package:arabic_poetry/core/strings_ar.dart';
-import 'package:arabic_poetry/models/cloud_session.dart';
 import 'package:arabic_poetry/models/frame_style.dart';
 import 'package:arabic_poetry/models/poem.dart';
 import 'package:arabic_poetry/services/firebase_api.dart';
@@ -112,7 +111,11 @@ Future<void> _start(
 /// A cloud that answers, and holds nothing yet.
 CloudViewModel _emptyCloud(MemoryRepository repository) {
   final api = FirebaseApi(
-    config: const CloudConfig(apiKey: 'key', projectId: 'demo'),
+    config: const CloudConfig(
+      apiKey: 'key',
+      projectId: 'demo',
+      syncCode: '2468',
+    ),
     client: MockClient(
       (request) async => http.Response(
         request.url.host == 'identitytoolkit.googleapis.com'
@@ -125,10 +128,7 @@ CloudViewModel _emptyCloud(MemoryRepository repository) {
   return CloudViewModel(
     backend: CloudBackend(
       api: api,
-      // A made up code, so that the picture is the same every time.
-      sessions: MemorySessions(
-        CloudSession.offline('7K3MPQ9XTB2HWD5RNC8VJF4A'),
-      ),
+      sessions: MemorySessions(),
       sync: PoemSync(
         api: api,
         repository: repository,
@@ -137,6 +137,27 @@ CloudViewModel _emptyCloud(MemoryRepository repository) {
     ),
     clock: () => DateTime(2026, 12, 3, 10, 30),
   );
+}
+
+Future<void> _open(WidgetTester tester, String label) async {
+  await tester.ensureVisible(find.text(label));
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _back(WidgetTester tester) async {
+  await tester.tap(find.byType(BackButton));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _loadIcon(WidgetTester tester) async {
+  await tester.runAsync(
+    () => precacheImage(
+      const AssetImage('assets/icon/icon.png'),
+      tester.element(find.byType(Scaffold).last),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 ScrollPosition _page(WidgetTester tester) =>
@@ -158,19 +179,26 @@ void main() {
   testWidgets('screens', (tester) async {
     debugDisableShadows = false;
     final repository = MemoryRepository();
-    await _start(tester, repository);
+    await _start(tester, repository, _emptyCloud(repository));
+    await _loadIcon(tester);
+    await _capture(tester, '$out/menu.png');
+
+    await _open(tester, StringsAr.menuRestore);
+    await _capture(tester, '$out/restore.png');
+    await _back(tester);
+
+    await _open(tester, StringsAr.menuPoems);
     await _capture(tester, '$out/home_empty.png');
+    await _back(tester);
 
     repository.poems.addAll(<Poem>[
       _poem('1', _title, sample, FrameStyle.arabesque),
       _poem('2', 'مطلع المعلقة', _opening, FrameStyle.geometric),
     ]);
-    await tester.pumpWidget(const SizedBox());
-    await _start(tester, repository);
+    await _open(tester, StringsAr.menuPoems);
     await _capture(tester, '$out/home.png');
 
-    await tester.tap(find.text(_title));
-    await tester.pumpAndSettle();
+    await _open(tester, _title);
     await _capture(tester, '$out/editor.png');
 
     await tester.ensureVisible(find.text(StringsAr.previewLabel));
@@ -181,23 +209,14 @@ void main() {
     await tester.pumpAndSettle();
     await _capture(tester, '$out/editor_frames.png');
 
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.info_outline));
-    await tester.pump();
-    await tester.runAsync(
-      () => precacheImage(
-        const AssetImage('assets/icon/icon.png'),
-        tester.element(find.byType(Scaffold).last),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await _back(tester);
+    await _back(tester);
+    await _open(tester, StringsAr.about);
+    await _loadIcon(tester);
     await _capture(tester, '$out/about.png');
+    await _back(tester);
 
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pumpAndSettle();
+    await _open(tester, StringsAr.menuWrite);
     await tester.enterText(
       find.byType(TextField).last,
       '$_opening\n$_noSeparator',
@@ -208,21 +227,10 @@ void main() {
     debugDisableShadows = true;
   });
 
-  testWidgets('account screen', (tester) async {
-    debugDisableShadows = false;
-    final repository = MemoryRepository();
-    await _start(tester, repository, _emptyCloud(repository));
-    await tester.tap(find.byTooltip(StringsAr.cloud));
-    await tester.pumpAndSettle();
-    await _capture(tester, '$out/account.png');
-    debugDisableShadows = true;
-  });
-
   testWidgets('editor with the keyboard open', (tester) async {
     debugDisableShadows = false;
     await _start(tester, MemoryRepository());
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pumpAndSettle();
+    await _open(tester, StringsAr.menuWrite);
     await tester.enterText(find.byType(TextField).last, _opening);
     // The bottom 300 logical pixels belong to the keyboard.
     tester.view.viewInsets = const FakeViewPadding(bottom: 900);
@@ -253,9 +261,9 @@ void main() {
       }
     }
 
+    await _loadIcon(tester);
     await frame(1.4);
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pumpAndSettle();
+    await _open(tester, StringsAr.menuWrite);
     await frame(0.9);
 
     await tester.enterText(find.byType(TextField).at(0), _title);

@@ -18,31 +18,33 @@
 | يبدل المصحح الإملائي الكلمات والهمزات | أدوات التصحيح في لوحة المفاتيح معطلة، والنص يحفظ ويعرض ويطبع كما كتب |
 | لا ينتبه الكاتب إلى بيت ناقص | يُظلل السطر الذي بلا فاصلة، ولا يخمن التطبيق موضع القسمة |
 | يحتاج الإطار إلى برنامج تصميم | ثلاثة إطارات مرسومة للتطبيق، تتكرر على كل صفحة |
-| تضيع القصائد مع الهاتف | نسخة سحابية تستعيدها على هاتف آخر برمز استرجاع، دون تسجيل دخول |
+| تضيع القصائد مع الهاتف | نسخة سحابية تحفظ من تلقاء نفسها وتستعاد على هاتف آخر، دون تسجيل دخول |
 
 ## المزايا
 
+- صفحة أولى بأزرار كبيرة: كتابة قصيدة، قصائدي، استرجاع القصائد، حول التطبيق.
 - قائمة بالقصائد المحفوظة على الجهاز، تعرض مطلع كل قصيدة في عمودين.
 - معاينة حية داخل الإطار المختار أثناء الكتابة.
 - إذا طال شطر عن عموده صغر خط القصيدة كلها، فتبقى الأبيات بقياس واحد.
 - تمديد الحروف (كشيدة) اختياري، وهو للعرض فقط ولا يدخل النص المحفوظ.
 - ملف PDF من اليمين إلى اليسار: العنوان والشاعر والتاريخ في الصفحة الأولى، والإطار على كل صفحة دون أي تذييل، ولا يُقسم بيت بين صفحتين.
 - مشاركة الملف وطباعته دون طلب إذن للتخزين.
-- نسخ سحابي على خطة Firebase المجانية دون حساب: يصنع التطبيق رمز استرجاع، ويرفع القصيدة وملف PDF تحته، وتنتقل التعديلات والحذف بين الهواتف التي تحمل الرمز نفسه، ويربح آخر تعديل. شرح التشغيل في [CLOUD_SETUP.md](docs/CLOUD_SETUP.md).
+- نسخ سحابي على خطة Firebase المجانية دون حساب: تُرفع القصيدة وملف PDF من تلقاء نفسها تحت رمز من أرقام يُعطى للتطبيق عند بنائه ولا يُكتب في المستودع، وتنتقل التعديلات والحذف بين الهواتف، ويربح آخر تعديل. شرح التشغيل في [CLOUD_SETUP.md](docs/CLOUD_SETUP.md).
 - خطا Amiri و Noto Naskh Arabic مضمّنان، فلا يحمّل التطبيق خطوطاً من الشبكة.
 
 ## صور
 
 <p align="center">
+  <img src="docs/screenshots/menu.png" width="230" alt="الصفحة الأولى">
   <img src="docs/screenshots/home.png" width="230" alt="قائمة القصائد">
   <img src="docs/screenshots/editor_preview.png" width="230" alt="المعاينة داخل الإطار">
   <img src="docs/screenshots/editor_invalid.png" width="230" alt="تظليل بيت بلا فاصلة">
 </p>
 <p align="center">
-  <img src="docs/screenshots/home_empty.png" width="230" alt="الشاشة الأولى">
+  <img src="docs/screenshots/home_empty.png" width="230" alt="القائمة قبل أول قصيدة">
   <img src="docs/screenshots/editor_frames.png" width="230" alt="اختيار الإطار">
   <img src="docs/screenshots/about.png" width="230" alt="حول التطبيق">
-  <img src="docs/screenshots/account.png" width="230" alt="رمز الاسترجاع للنسخ السحابي">
+  <img src="docs/screenshots/restore.png" width="230" alt="استرجاع القصائد بالرمز">
   <img src="docs/screenshots/editor_keyboard.png" width="230" alt="زر التصدير فوق لوحة المفاتيح">
 </p>
 
@@ -199,7 +201,8 @@ Arabic Poetry (شعر عربي) is an Android app written in Flutter that works 
 - It highlights a line that has no clear separator and does not guess where to split it.
 - The preview shows the chosen frame while you type.
 - You get three vector frames, optional kashida for display only, and two bundled OFL fonts.
-- Poems are saved on the device as JSON. A build with the key of a free Firebase project also copies poems and their PDFs to the cloud without any sign-in. The app makes a recovery code, and typing that code on another phone brings the poems back. The [setup guide](docs/CLOUD_SETUP.md) is in Moroccan Darija.
+- The app opens on a menu with large buttons for writing, reading, restoring and about.
+- Poems are saved on the device as JSON. A build given a free Firebase project and a numeric code also copies poems and their PDFs to the cloud by itself, without any sign-in. The key and the code are build settings and are not in this repository. The [setup guide](docs/CLOUD_SETUP.md) is in Moroccan Darija.
 
 Run it with `flutter pub get` and `flutter run`. Build it with `flutter build apk --release`. Flutter's test engine renders the screenshots and the video above. No automated check runs on an Android device or emulator, and the cloud copy has only been tested against a stand-in for Firebase.
 

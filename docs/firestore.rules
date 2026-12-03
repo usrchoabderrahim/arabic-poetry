@@ -1,14 +1,14 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // A vault is named by a 24 character recovery code. Knowing the code gives
-    // access to that vault only. No rule covers the list of vaults, so nobody
-    // can look for codes. Everything else is refused.
+    // Replace PUT_CODE_HERE with your code, in the Firebase console only. Never
+    // write the real code in this file. Everything outside that one folder is
+    // refused.
     match /vaults/{vault}/poems/{poem} {
-      allow read, write: if request.auth != null && vault.size() == 24;
+      allow read, write: if request.auth != null && vault == 'PUT_CODE_HERE';
     }
     match /vaults/{vault}/pdfs/{pdf} {
-      allow read, write: if request.auth != null && vault.size() == 24;
+      allow read, write: if request.auth != null && vault == 'PUT_CODE_HERE';
     }
   }
 }

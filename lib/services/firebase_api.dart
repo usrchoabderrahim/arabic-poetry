@@ -4,22 +4,34 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/cloud_session.dart';
+import 'sync_code.dart';
 
-/// The two public values of a Firebase project. Both ship inside the app. The
-/// database rules and the length of each recovery code keep poems private.
+/// What a build needs to reach its owner's Firebase project. All three values
+/// come from outside the repository and end up inside the APK.
 class CloudConfig {
-  const CloudConfig({required this.apiKey, required this.projectId});
+  const CloudConfig({
+    required this.apiKey,
+    required this.projectId,
+    required this.syncCode,
+  });
 
   /// Read when the app is built, see docs/CLOUD_SETUP.md.
   static const CloudConfig fromBuild = CloudConfig(
     apiKey: String.fromEnvironment('FIREBASE_API_KEY'),
     projectId: String.fromEnvironment('FIREBASE_PROJECT_ID'),
+    syncCode: String.fromEnvironment('SYNC_CODE'),
   );
 
   final String apiKey;
   final String projectId;
 
-  bool get isSet => apiKey.isNotEmpty && projectId.isNotEmpty;
+  /// The folder the poems live in, in ASCII digits.
+  final String syncCode;
+
+  bool get isSet =>
+      apiKey.isNotEmpty &&
+      projectId.isNotEmpty &&
+      SyncCode.normalize(syncCode) == syncCode;
 }
 
 /// A request the cloud refused or never received.
@@ -27,8 +39,7 @@ class CloudException implements Exception {
   const CloudException(this.code);
 
   static const String network = 'NETWORK';
-  static const String badCode = 'BAD_CODE';
-  static const String emptyCode = 'EMPTY_CODE';
+  static const String wrongCode = 'WRONG_CODE';
 
   /// Firebase's own error name, such as `EMAIL_EXISTS`.
   final String code;
@@ -65,9 +76,12 @@ class FirebaseApi {
   final http.Client _client;
   final DateTime Function() _clock;
 
+  /// Whether [typed] is the code this app was built with.
+  bool opens(String typed) => SyncCode.normalize(typed) == _config.syncCode;
+
   /// A Firebase account with no name, address or password, made only to get a
-  /// token. The poems belong to [code], not to this account.
-  Future<CloudSession> signInAnonymously(String code) async {
+  /// token.
+  Future<CloudSession> signInAnonymously() async {
     final body = await _send(
       'POST',
       Uri.https(
@@ -78,7 +92,6 @@ class FirebaseApi {
       json: <String, dynamic>{'returnSecureToken': true},
     );
     return _session(
-      code: code,
       idToken: body['idToken'],
       refreshToken: body['refreshToken'],
       lifetime: body['expiresIn'],
@@ -97,14 +110,13 @@ class FirebaseApi {
       },
     );
     return _session(
-      code: session.code,
       idToken: body['id_token'],
       refreshToken: body['refresh_token'],
       lifetime: body['expires_in'],
     );
   }
 
-  /// Every poem record under the session's code, deletions included.
+  /// Every poem record under the code, deletions included.
   Future<List<CloudRecord>> poems(CloudSession session) async {
     final records = <CloudRecord>[];
     String? page;
@@ -156,7 +168,6 @@ class FirebaseApi {
   }
 
   CloudSession _session({
-    required String code,
     required Object? idToken,
     required Object? refreshToken,
     required Object? lifetime,
@@ -165,7 +176,6 @@ class FirebaseApi {
       throw const CloudException('BAD_RESPONSE');
     }
     return CloudSession(
-      code: code,
       idToken: idToken,
       refreshToken: refreshToken,
       expiresAt: _clock().add(
@@ -181,7 +191,7 @@ class FirebaseApi {
   ]) => Uri.https(
     'firestore.googleapis.com',
     '/v1/projects/${_config.projectId}/databases/(default)/documents'
-        '/vaults/${session.code}/$path',
+        '/vaults/${_config.syncCode}/$path',
     query,
   );
 

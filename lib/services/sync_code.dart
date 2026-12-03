@@ -1,49 +1,35 @@
-import 'dart:math';
-
-/// The private code that stands in for an account: whoever has it reaches the
-/// same cloud copy, and nobody can guess it.
+/// The short number its owner knows. It is given to the app when it is built
+/// and is never written in the repository.
 class SyncCode {
   const SyncCode._();
 
-  static const int length = 24;
+  static const int shortest = 4;
+  static const int longest = 12;
 
-  /// Digits and capitals, without I, L, O and U, which are easy to misread.
-  static const String _alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-  static const String _arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+  static const int _zero = 0x30;
+  static const int _arabicZero = 0x660;
+  static const int _easternZero = 0x6F0;
 
-  static String generate([Random? random]) {
-    final source = random ?? Random.secure();
-    return <String>[
-      for (var i = 0; i < length; i++)
-        _alphabet[source.nextInt(_alphabet.length)],
-    ].join();
-  }
-
-  /// The stored form of a typed or pasted code, or null when it is not one.
+  /// The code in ASCII digits, whichever keyboard typed it, or null when the
+  /// input is not a code.
   static String? normalize(String input) {
-    final code = StringBuffer();
-    for (final rune in input.toUpperCase().runes) {
-      var character = String.fromCharCode(rune);
-      final digit = _arabicDigits.indexOf(character);
-      if (digit >= 0) {
-        character = '$digit';
-      } else if (character == 'O') {
-        character = '0';
-      } else if (character == 'I' || character == 'L') {
-        character = '1';
-      }
-      if (_alphabet.contains(character)) {
-        code.write(character);
-      } else if (character.trim().isNotEmpty && character != '-') {
+    final digits = StringBuffer();
+    for (final rune in input.runes) {
+      final digit = _digit(rune);
+      if (digit != null) {
+        digits.write(digit);
+      } else if (String.fromCharCode(rune).trim().isNotEmpty) {
         return null;
       }
     }
-    return code.length == length ? '$code' : null;
+    final fits = digits.length >= shortest && digits.length <= longest;
+    return fits ? '$digits' : null;
   }
 
-  /// In groups of four, to be read and copied.
-  static String grouped(String code) => <String>[
-    for (var i = 0; i < code.length; i += 4)
-      code.substring(i, min(i + 4, code.length)),
-  ].join('-');
+  static int? _digit(int rune) {
+    for (final zero in const <int>[_zero, _arabicZero, _easternZero]) {
+      if (rune >= zero && rune <= zero + 9) return rune - zero;
+    }
+    return null;
+  }
 }

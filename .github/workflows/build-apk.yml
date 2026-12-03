@@ -34,16 +34,18 @@ jobs:
 
       # No signing key lives in the repository, so these builds are signed
       # with the debug key. They install for testing, not for a store.
-      # The two cloud values come from the repository's secrets. Without them
-      # the app builds with the cloud copy switched off.
+      # The three cloud values come from the repository's secrets, never from
+      # a file. Without all three the app builds with the cloud switched off.
       - name: Build the APK
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          SYNC_CODE: ${{ secrets.SYNC_CODE }}
         run: |
           defines=(
             --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY"
             --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID"
+            --dart-define=SYNC_CODE="$SYNC_CODE"
           )
           flutter build apk --release "${defines[@]}"
           flutter build apk --release --split-per-abi "${defines[@]}"

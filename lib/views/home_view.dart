@@ -8,8 +8,6 @@ import '../models/poem.dart';
 import '../models/verse.dart';
 import '../viewmodels/cloud_view_model.dart';
 import '../viewmodels/home_view_model.dart';
-import 'about_view.dart';
-import 'account_view.dart';
 import 'editor_view.dart';
 import 'widgets/poem_page.dart';
 import 'widgets/poem_preview.dart';
@@ -34,27 +32,7 @@ class _HomeScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final model = context.watch<HomeViewModel>();
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(StringsAr.homeTitle),
-        actions: <Widget>[
-          IconButton(
-            icon: Icon(
-              context.watch<CloudViewModel>().lastSync != null
-                  ? Icons.cloud_done_outlined
-                  : Icons.cloud_outlined,
-            ),
-            tooltip: StringsAr.cloud,
-            onPressed: () => _openAccount(context),
-          ),
-          IconButton(
-            icon: const Icon(Icons.info_outline),
-            tooltip: StringsAr.about,
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => const AboutView())),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text(StringsAr.homeTitle)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openEditor(context, null),
         icon: const Icon(Icons.edit_outlined),
@@ -98,14 +76,6 @@ class _HomeScaffold extends StatelessWidget {
         );
       },
     );
-  }
-
-  Future<void> _openAccount(BuildContext context) async {
-    final model = context.read<HomeViewModel>();
-    await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const AccountView()));
-    // A recovery code may have brought poems from the cloud.
-    await model.load();
   }
 
   Future<void> _openEditor(BuildContext context, Poem? poem) async {

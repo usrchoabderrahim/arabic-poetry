@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../core/strings_ar.dart';
 import '../models/poem.dart';
+import '../viewmodels/cloud_view_model.dart';
 import '../viewmodels/editor_view_model.dart';
 import 'preview_view.dart';
 import 'widgets/bottom_action.dart';
@@ -223,7 +226,10 @@ class _EditorScaffoldState extends State<_EditorScaffold> {
 
   Future<bool> _save({bool announce = true}) async {
     final messenger = ScaffoldMessenger.of(context);
+    final cloud = context.read<CloudViewModel>();
     final saved = await context.read<EditorViewModel>().save();
+    // Not awaited: saving never waits for the network.
+    if (saved) unawaited(cloud.syncNow());
     if (!saved || announce) {
       messenger.showSnackBar(
         SnackBar(content: Text(saved ? StringsAr.saved : StringsAr.saveError)),

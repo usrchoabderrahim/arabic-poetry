@@ -14,6 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'cloud_test.dart' show FakeFirebase;
 import 'pdf_service_test.dart' show bundledPdfService;
 
 class MemoryRepository implements PoemRepository {
@@ -57,19 +58,22 @@ class MemorySessions implements SessionRepository {
   Future<void> clear() async => session = null;
 }
 
-/// A build with a key, on a phone with no connection.
-CloudViewModel offlineCloud(
-  PoemRepository repository, [
-  CloudSession? session,
-]) {
+/// A build with a key. Without [firebase] the phone has no connection.
+CloudViewModel keyedCloud(PoemRepository repository, [FakeFirebase? firebase]) {
   final api = FirebaseApi(
-    config: const CloudConfig(apiKey: 'key', projectId: 'demo'),
-    client: MockClient((_) async => throw http.ClientException('offline')),
+    config: const CloudConfig(
+      apiKey: 'key',
+      projectId: 'demo',
+      syncCode: '2468',
+    ),
+    client: MockClient(
+      firebase?.handle ?? (_) async => throw http.ClientException('offline'),
+    ),
   );
   return CloudViewModel(
     backend: CloudBackend(
       api: api,
-      sessions: MemorySessions(session),
+      sessions: MemorySessions(),
       sync: PoemSync(
         api: api,
         repository: repository,
@@ -79,7 +83,132 @@ CloudViewModel offlineCloud(
   );
 }
 
+/// Starts the app on a phone sized screen.
+Future<void> start(
+  WidgetTester tester,
+  MemoryRepository repository, [
+  CloudViewModel? cloud,
+]) async {
+  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ArabicPoetryApp(
+      repository: repository,
+      pdfService: bundledPdfService(),
+      cloud: cloud,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> open(WidgetTester tester, String label) async {
+  await tester.ensureVisible(find.text(label));
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('starts on a menu, not on the cloud page', (tester) async {
+    await start(tester, MemoryRepository());
+
+    for (final label in <String>[
+      StringsAr.menuWrite,
+      StringsAr.menuPoems,
+      StringsAr.about,
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    // A build without a key has nothing to restore.
+    expect(find.text(StringsAr.menuRestore), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('all four buttons show without scrolling', (tester) async {
+    await start(tester, MemoryRepository(), keyedCloud(MemoryRepository()));
+
+    // A phone of 360 by 800, less its status and navigation bars.
+    tester.view.padding = const FakeViewPadding(top: 72, bottom: 144);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getRect(find.text(StringsAr.menuAboutHelp)).bottom,
+      lessThanOrEqualTo(752),
+    );
+  });
+
+  testWidgets('every menu button opens its page', (tester) async {
+    await start(tester, MemoryRepository(), keyedCloud(MemoryRepository()));
+
+    await open(tester, StringsAr.menuPoems);
+    expect(find.text(StringsAr.emptyTitle), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await open(tester, StringsAr.menuRestore);
+    expect(find.text(StringsAr.restore), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await open(tester, StringsAr.about);
+    expect(find.text(StringsAr.howTitle), findsOneWidget);
+  });
+
+  testWidgets('the menu fits a narrow phone with large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await start(tester, MemoryRepository(), keyedCloud(MemoryRepository()));
+
+    await tester.scrollUntilVisible(
+      find.text(StringsAr.menuAboutHelp),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a wrong code is refused on the restore page', (tester) async {
+    final repository = MemoryRepository();
+    await start(tester, repository, keyedCloud(repository, FakeFirebase()));
+    await open(tester, StringsAr.menuRestore);
+
+    await tester.enterText(find.byType(TextField), '1111');
+    await open(tester, StringsAr.restore);
+
+    expect(
+      find.text(StringsAr.cloudError(CloudException.wrongCode)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the right code leads to the poems', (tester) async {
+    final repository = MemoryRepository();
+    await start(tester, repository, keyedCloud(repository, FakeFirebase()));
+    await open(tester, StringsAr.menuRestore);
+
+    await tester.enterText(find.byType(TextField), '٢٤٦٨');
+    await open(tester, StringsAr.restore);
+
+    expect(find.text(StringsAr.homeTitle), findsOneWidget);
+  });
+
+  testWidgets('a poem written from the menu reaches the cloud', (tester) async {
+    final repository = MemoryRepository();
+    final firebase = FakeFirebase();
+    await start(tester, repository, keyedCloud(repository, firebase));
+    await open(tester, StringsAr.menuWrite);
+
+    // A line without a separator, so that no PDF is made in this test.
+    await tester.enterText(find.byType(TextField).last, 'سطر ناقص');
+    await tester.tap(find.widgetWithText(TextButton, StringsAr.save));
+    await tester.pumpAndSettle();
+
+    expect(
+      firebase.documents.keys,
+      contains('vaults/2468/poems/${repository.poems.single.id}'),
+    );
+  });
   testWidgets('writes a poem right to left and saves exactly what was typed', (
     tester,
   ) async {
@@ -92,14 +221,12 @@ void main() {
       ArabicPoetryApp(repository: repository, pdfService: bundledPdfService()),
     );
     await tester.pumpAndSettle();
-    expect(find.text(StringsAr.emptyTitle), findsOneWidget);
     expect(
-      Directionality.of(tester.element(find.text(StringsAr.emptyTitle))),
+      Directionality.of(tester.element(find.text(StringsAr.menuWrite))),
       TextDirection.rtl,
     );
 
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pumpAndSettle();
+    await open(tester, StringsAr.menuWrite);
 
     final fields = tester.widgetList<TextField>(find.byType(TextField));
     expect(fields, hasLength(3));
@@ -134,8 +261,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pumpAndSettle();
+    await open(tester, StringsAr.menuWrite);
 
     // A keyboard 300 logical pixels tall on an 800 pixel screen.
     await tester.showKeyboard(find.byType(TextField).last);
@@ -166,10 +292,7 @@ void main() {
           sourceText: 'قفا نبك من ذكرى حبيب ومنزل ،، بسقط اللوى',
         ),
       );
-    final cloud = offlineCloud(
-      repository,
-      CloudSession.offline('0123456789ABCDEFGHJKMNPQ'),
-    );
+    final cloud = keyedCloud(repository);
 
     await tester.pumpWidget(
       ArabicPoetryApp(
@@ -179,6 +302,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await open(tester, StringsAr.menuPoems);
     await tester.tap(find.byTooltip(StringsAr.delete));
     await tester.pumpAndSettle();
 
