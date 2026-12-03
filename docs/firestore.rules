@@ -1,10 +1,14 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each signed-in person reads and writes only their own folder.
-    // Everything else is refused.
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    // A vault is named by a 24 character recovery code. Knowing the code gives
+    // access to that vault only. No rule covers the list of vaults, so nobody
+    // can look for codes. Everything else is refused.
+    match /vaults/{vault}/poems/{poem} {
+      allow read, write: if request.auth != null && vault.size() == 24;
+    }
+    match /vaults/{vault}/pdfs/{pdf} {
+      allow read, write: if request.auth != null && vault.size() == 24;
     }
   }
 }

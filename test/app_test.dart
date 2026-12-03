@@ -33,6 +33,12 @@ class MemoryRepository implements PoemRepository {
       poems.removeWhere((poem) => poem.id == id);
 
   @override
+  Future<Map<String, int>> loadDeletions() async => <String, int>{};
+
+  @override
+  Future<bool> merge(List<PoemChange> changes) async => false;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -143,9 +149,7 @@ void main() {
     expect(find.text(StringsAr.exportEmpty), findsOneWidget);
   });
 
-  testWidgets('warns that a signed in deletion also reaches the cloud', (
-    tester,
-  ) async {
+  testWidgets('warns that a deletion also reaches the cloud', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -164,13 +168,7 @@ void main() {
       );
     final cloud = offlineCloud(
       repository,
-      CloudSession(
-        uid: 'u1',
-        email: 'a@example.com',
-        idToken: 'token',
-        refreshToken: 'refresh',
-        expiresAt: DateTime(2100),
-      ),
+      CloudSession.offline('0123456789ABCDEFGHJKMNPQ'),
     );
 
     await tester.pumpWidget(

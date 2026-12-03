@@ -6,6 +6,7 @@ import '../repositories/poem_repository.dart';
 import '../repositories/session_repository.dart';
 import '../services/firebase_api.dart';
 import '../services/poem_sync.dart';
+import '../services/sync_code.dart';
 
 /// What a build that has a cloud key needs.
 class CloudBackend {
@@ -20,7 +21,7 @@ class CloudBackend {
   final PoemSync sync;
 }
 
-/// The account and the state of the cloud copy.
+/// The recovery code and the state of the cloud copy. Nobody signs in.
 class CloudViewModel extends ChangeNotifier {
   /// Without a [backend] the build has no key and everything stays on the
   /// device.
@@ -28,8 +29,8 @@ class CloudViewModel extends ChangeNotifier {
 
   static const Duration _expiryMargin = Duration(minutes: 2);
 
-  /// Errors after which the saved session is of no further use.
-  static const Set<String> _endsSession = <String>{
+  /// Errors after which the saved token is of no further use.
+  static const Set<String> _endsToken = <String>{
     'TOKEN_EXPIRED',
     'INVALID_REFRESH_TOKEN',
     'USER_DISABLED',
@@ -40,7 +41,7 @@ class CloudViewModel extends ChangeNotifier {
   final DateTime Function() _clock;
 
   CloudSession? _session;
-  Future<void>? _restored;
+  Future<void>? _started;
   Future<bool>? _running;
   bool _again = false;
   bool _isBusy = false;
@@ -48,34 +49,31 @@ class CloudViewModel extends ChangeNotifier {
   DateTime? _lastSync;
 
   bool get isConfigured => _backend != null;
-  bool get isSignedIn => _session != null;
-  String? get email => _session?.email;
   bool get isBusy => _isBusy;
   String? get error => _error;
   DateTime? get lastSync => _lastSync;
 
-  /// Reads the saved session once.
-  Future<void> start() => _restored ??= _restore();
-
-  Future<bool> signIn(String email, String password) =>
-      _enter(email, password, (api) => api.signIn);
-
-  Future<bool> signUp(String email, String password) =>
-      _enter(email, password, (api) => api.signUp);
-
-  /// Leaves the account. The poems stay on the device.
-  Future<void> signOut() async {
-    await _forget();
-    _error = null;
-    notifyListeners();
+  /// The recovery code, grouped for reading.
+  String? get code {
+    final session = _session;
+    return session == null ? null : SyncCode.grouped(session.code);
   }
 
-  /// Synchronises when signed in. Returns true when local poems changed.
+  /// Reads this phone's code, or makes one the first time. Needs no network.
+  Future<void> start() => _started ??= _restore();
+
+  /// Synchronises. Returns true when local poems changed.
   Future<bool> syncNow() async {
     final backend = _backend;
     if (backend == null) return false;
-    await start();
-    if (_session == null) return false;
+    try {
+      await start();
+    } on Exception {
+      _started = null;
+      _error = StringsAr.storageError;
+      notifyListeners();
+      return false;
+    }
     final running = _running;
     if (running != null) {
       // Something may have changed since it began, so it goes round again.
@@ -87,21 +85,14 @@ class CloudViewModel extends ChangeNotifier {
     });
   }
 
-  Future<void> _restore() async {
-    _session = await _backend?.sessions.load();
-    notifyListeners();
-  }
-
-  Future<bool> _enter(
-    String email,
-    String password,
-    Future<CloudSession> Function(String, String) Function(FirebaseApi) method,
-  ) async {
+  /// Moves this phone to the cloud copy another phone made, so that its poems
+  /// arrive here. Returns false when [typed] leads to nothing.
+  Future<bool> useCode(String typed) async {
     final backend = _backend;
     if (backend == null || _isBusy) return false;
-    await start();
-    if (email.trim().isEmpty || password.isEmpty) {
-      _error = StringsAr.fillBoth;
+    final wanted = SyncCode.normalize(typed);
+    if (wanted == null) {
+      _error = StringsAr.cloudError(CloudException.badCode);
       notifyListeners();
       return false;
     }
@@ -109,9 +100,16 @@ class CloudViewModel extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      final session = await method(backend.api)(email.trim(), password);
-      await backend.sessions.save(session);
-      _session = session;
+      await start();
+      final candidate = (await _freshSession(backend)).withCode(wanted);
+      final records = await backend.api.poems(candidate);
+      // A mistyped code must not quietly start an empty copy.
+      if (!records.any((record) => record.data != null)) {
+        throw const CloudException(CloudException.emptyCode);
+      }
+      await backend.sessions.save(candidate);
+      _session = candidate;
+      _lastSync = null;
     } on CloudException catch (error) {
       _error = StringsAr.cloudError(error.code);
       return false;
@@ -126,6 +124,18 @@ class CloudViewModel extends ChangeNotifier {
     return true;
   }
 
+  Future<void> _restore() async {
+    final sessions = _backend?.sessions;
+    if (sessions == null) return;
+    var session = await sessions.load();
+    if (session == null) {
+      session = CloudSession.offline(SyncCode.generate());
+      await sessions.save(session);
+    }
+    _session = session;
+    notifyListeners();
+  }
+
   Future<bool> _synchronise(CloudBackend backend) async {
     _isBusy = true;
     _error = null;
@@ -134,13 +144,12 @@ class CloudViewModel extends ChangeNotifier {
     try {
       do {
         _again = false;
-        final session = await _freshSession(backend);
-        if (session == null) break;
-        if (await backend.sync.run(session)) changed = true;
+        if (await backend.sync.run(await _freshSession(backend))) {
+          changed = true;
+        }
         _lastSync = _clock();
       } while (_again);
     } on CloudException catch (error) {
-      if (_endsSession.contains(error.code)) await _forget();
       _error = StringsAr.cloudError(error.code);
     } on PoemStorageException {
       _error = StringsAr.storageError;
@@ -152,21 +161,22 @@ class CloudViewModel extends ChangeNotifier {
     return changed;
   }
 
-  Future<CloudSession?> _freshSession(CloudBackend backend) async {
-    final session = _session;
-    if (session == null || !session.expiresWithin(_expiryMargin, _clock())) {
+  /// The session with a token that still works. The code never changes here.
+  Future<CloudSession> _freshSession(CloudBackend backend) async {
+    final session = _session!;
+    if (session.hasToken && !session.expiresWithin(_expiryMargin, _clock())) {
       return session;
     }
-    final renewed = await backend.api.refresh(session);
-    // Signed out while waiting.
-    if (_session == null) return null;
+    CloudSession? renewed;
+    if (session.hasToken) {
+      try {
+        renewed = await backend.api.refresh(session);
+      } on CloudException catch (error) {
+        if (!_endsToken.contains(error.code)) rethrow;
+      }
+    }
+    renewed ??= await backend.api.signInAnonymously(session.code);
     await backend.sessions.save(renewed);
     return _session = renewed;
-  }
-
-  Future<void> _forget() async {
-    _session = null;
-    _lastSync = null;
-    await _backend?.sessions.clear();
   }
 }

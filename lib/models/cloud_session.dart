@@ -1,33 +1,47 @@
-/// Proof that someone signed in. The password itself is never kept.
+/// This phone's place in the cloud: the code its poems live under, and the
+/// anonymous token Firebase asks for. Nothing identifies a person.
 class CloudSession {
   const CloudSession({
-    required this.uid,
-    required this.email,
+    required this.code,
     required this.idToken,
     required this.refreshToken,
     required this.expiresAt,
   });
 
+  /// A code that has not reached the cloud yet.
+  factory CloudSession.offline(String code) => CloudSession(
+    code: code,
+    idToken: '',
+    refreshToken: '',
+    expiresAt: DateTime.fromMillisecondsSinceEpoch(0),
+  );
+
   factory CloudSession.fromJson(Map<String, dynamic> json) => CloudSession(
-    uid: json['uid'] as String,
-    email: json['email'] as String,
+    code: json['code'] as String,
     idToken: json['idToken'] as String,
     refreshToken: json['refreshToken'] as String,
     expiresAt: DateTime.parse(json['expiresAt'] as String),
   );
 
-  final String uid;
-  final String email;
+  final String code;
   final String idToken;
   final String refreshToken;
   final DateTime expiresAt;
 
+  bool get hasToken => refreshToken.isNotEmpty;
+
   bool expiresWithin(Duration margin, DateTime now) =>
       expiresAt.difference(now) < margin;
 
+  CloudSession withCode(String code) => CloudSession(
+    code: code,
+    idToken: idToken,
+    refreshToken: refreshToken,
+    expiresAt: expiresAt,
+  );
+
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'uid': uid,
-    'email': email,
+    'code': code,
     'idToken': idToken,
     'refreshToken': refreshToken,
     'expiresAt': expiresAt.toIso8601String(),

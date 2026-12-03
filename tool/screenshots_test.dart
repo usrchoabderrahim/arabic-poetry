@@ -9,17 +9,22 @@ import 'dart:ui' as ui;
 
 import 'package:arabic_poetry/app.dart';
 import 'package:arabic_poetry/core/strings_ar.dart';
+import 'package:arabic_poetry/models/cloud_session.dart';
 import 'package:arabic_poetry/models/frame_style.dart';
 import 'package:arabic_poetry/models/poem.dart';
+import 'package:arabic_poetry/services/firebase_api.dart';
 import 'package:arabic_poetry/services/poem_parser.dart';
+import 'package:arabic_poetry/services/poem_sync.dart';
 import 'package:arabic_poetry/viewmodels/cloud_view_model.dart';
 import 'package:arabic_poetry/views/widgets/poem_preview.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../test/app_test.dart' show MemoryRepository, offlineCloud;
+import '../test/app_test.dart' show MemoryRepository, MemorySessions;
 import '../test/pdf_service_test.dart' show bundledPdfService;
 
 const String _title = 'معلقة امرئ القيس';
@@ -104,6 +109,36 @@ Future<void> _start(
   await tester.pumpAndSettle();
 }
 
+/// A cloud that answers, and holds nothing yet.
+CloudViewModel _emptyCloud(MemoryRepository repository) {
+  final api = FirebaseApi(
+    config: const CloudConfig(apiKey: 'key', projectId: 'demo'),
+    client: MockClient(
+      (request) async => http.Response(
+        request.url.host == 'identitytoolkit.googleapis.com'
+            ? '{"idToken":"t","refreshToken":"r","expiresIn":"3600"}'
+            : '{}',
+        200,
+      ),
+    ),
+  );
+  return CloudViewModel(
+    backend: CloudBackend(
+      api: api,
+      // A made up code, so that the picture is the same every time.
+      sessions: MemorySessions(
+        CloudSession.offline('7K3MPQ9XTB2HWD5RNC8VJF4A'),
+      ),
+      sync: PoemSync(
+        api: api,
+        repository: repository,
+        pdf: bundledPdfService(),
+      ),
+    ),
+    clock: () => DateTime(2026, 12, 3, 10, 30),
+  );
+}
+
 ScrollPosition _page(WidgetTester tester) =>
     tester.state<ScrollableState>(find.byType(Scrollable).first).position;
 
@@ -176,10 +211,23 @@ void main() {
   testWidgets('account screen', (tester) async {
     debugDisableShadows = false;
     final repository = MemoryRepository();
-    await _start(tester, repository, offlineCloud(repository));
+    await _start(tester, repository, _emptyCloud(repository));
     await tester.tap(find.byTooltip(StringsAr.cloud));
     await tester.pumpAndSettle();
     await _capture(tester, '$out/account.png');
+    debugDisableShadows = true;
+  });
+
+  testWidgets('editor with the keyboard open', (tester) async {
+    debugDisableShadows = false;
+    await _start(tester, MemoryRepository());
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, _opening);
+    // The bottom 300 logical pixels belong to the keyboard.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await tester.pumpAndSettle();
+    await _capture(tester, '$out/editor_keyboard.png');
     debugDisableShadows = true;
   });
 

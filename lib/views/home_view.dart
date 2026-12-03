@@ -39,7 +39,7 @@ class _HomeScaffold extends StatelessWidget {
         actions: <Widget>[
           IconButton(
             icon: Icon(
-              context.watch<CloudViewModel>().isSignedIn
+              context.watch<CloudViewModel>().lastSync != null
                   ? Icons.cloud_done_outlined
                   : Icons.cloud_outlined,
             ),
@@ -104,7 +104,7 @@ class _HomeScaffold extends StatelessWidget {
     final model = context.read<HomeViewModel>();
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const AccountView()));
-    // Signing in may have brought poems from the cloud.
+    // A recovery code may have brought poems from the cloud.
     await model.load();
   }
 
@@ -118,13 +118,13 @@ class _HomeScaffold extends StatelessWidget {
   Future<void> _confirmDelete(BuildContext context, Poem poem) async {
     final model = context.read<HomeViewModel>();
     final messenger = ScaffoldMessenger.of(context);
-    final signedIn = context.read<CloudViewModel>().isSignedIn;
+    final inCloud = context.read<CloudViewModel>().isConfigured;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text(StringsAr.deleteTitle),
         content: Text(
-          signedIn ? StringsAr.deleteBodyCloud : StringsAr.deleteBody,
+          inCloud ? StringsAr.deleteBodyCloud : StringsAr.deleteBody,
         ),
         actions: <Widget>[
           TextButton(

@@ -8,6 +8,7 @@ import 'package:arabic_poetry/repositories/session_repository.dart';
 import 'package:arabic_poetry/services/firebase_api.dart';
 import 'package:arabic_poetry/services/poem_parser.dart';
 import 'package:arabic_poetry/services/poem_sync.dart';
+import 'package:arabic_poetry/services/sync_code.dart';
 import 'package:arabic_poetry/viewmodels/cloud_view_model.dart';
 import 'package:arabic_poetry/viewmodels/editor_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,14 +19,21 @@ import 'pdf_service_test.dart' show bundledPdfService;
 
 /// The parts of Firebase the app talks to, held in memory.
 class FakeFirebase {
-  final Map<String, String> passwords = <String, String>{};
   final Map<String, Map<String, dynamic>> documents =
       <String, Map<String, dynamic>>{};
+  int requests = 0;
+  int anonymousUsers = 0;
   int refreshes = 0;
   bool offline = false;
+  bool refreshIsDead = false;
 
   static const String _root =
       '/v1/projects/demo/databases/(default)/documents/';
+
+  /// What docs/firestore.rules allow.
+  static final RegExp _allowed = RegExp(
+    r'^vaults/[0-9A-Z]{24}/(poems|pdfs)(/[^/]+)?$',
+  );
 
   http.Response _json(Object body, [int status = 200]) => http.Response.bytes(
     utf8.encode(jsonEncode(body)),
@@ -38,21 +46,16 @@ class FakeFirebase {
   }, 400);
 
   Future<http.Response> handle(http.Request request) async {
+    requests++;
     if (offline) throw http.ClientException('offline');
     final uri = request.url;
     if (uri.host == 'identitytoolkit.googleapis.com') {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
-      final email = body['email'] as String;
-      final password = body['password'] as String;
-      if (uri.path.endsWith('signUp')) {
-        if (passwords.containsKey(email)) return _error('EMAIL_EXISTS');
-        passwords[email] = password;
-      } else if (passwords[email] != password) {
-        return _error('INVALID_LOGIN_CREDENTIALS');
-      }
+      // Nothing about the person is sent.
+      expect(body.keys, <String>['returnSecureToken']);
+      anonymousUsers++;
       return _json(<String, dynamic>{
-        'localId': 'u1',
-        'email': email,
+        'localId': 'anonymous$anonymousUsers',
         'idToken': 'token',
         'refreshToken': 'refresh',
         'expiresIn': '3600',
@@ -60,16 +63,18 @@ class FakeFirebase {
     }
     if (uri.host == 'securetoken.googleapis.com') {
       refreshes++;
+      if (refreshIsDead) return _error('TOKEN_EXPIRED');
       return _json(<String, dynamic>{
         'id_token': 'token',
         'refresh_token': 'refresh',
         'expires_in': '3600',
       });
     }
-    if (request.headers['authorization'] != 'Bearer token') {
+    final path = uri.path.substring(_root.length);
+    if (request.headers['authorization'] != 'Bearer token' ||
+        !_allowed.hasMatch(path)) {
       return _error('PERMISSION_DENIED');
     }
-    final path = uri.path.substring(_root.length);
     switch (request.method) {
       case 'PATCH':
         documents[path] =
@@ -96,7 +101,7 @@ class FakeFirebase {
   }
 }
 
-/// One phone: its own storage, signed in or not, sharing the fake cloud.
+/// One phone: its own storage, sharing the fake cloud.
 class Phone {
   Phone(FakeFirebase firebase, this.directory, DateTime Function() clock) {
     repository = PoemRepository(directory: () async => directory, clock: clock);
@@ -122,6 +127,11 @@ class Phone {
   final Directory directory;
   late final PoemRepository repository;
   late final CloudViewModel cloud;
+
+  /// The code as it is stored, without the dashes shown to the user.
+  String get vault => cloud.code!.replaceAll('-', '');
+
+  String path(String rest) => 'vaults/$vault/$rest';
 
   Future<Poem> only() async => (await repository.loadAll()).single;
 }
@@ -150,11 +160,13 @@ void main() {
 
   void tick() => now = now.add(const Duration(minutes: 1));
 
+  /// Two phones holding the same poem, joined by the first one's code.
   Future<(Phone, Phone)> twoPhones() async {
     final first = await phone();
     final second = await phone();
-    expect(await first.cloud.signUp('a@example.com', 'secret1'), isTrue);
-    expect(await second.cloud.signIn('a@example.com', 'secret1'), isTrue);
+    await first.repository.save(written('1', bayt));
+    await first.cloud.syncNow();
+    expect(await second.cloud.useCode(first.cloud.code!), isTrue);
     return (first, second);
   }
 
@@ -169,6 +181,26 @@ void main() {
     }
   });
 
+  test('saves to the cloud without anyone signing in', () async {
+    final first = await phone();
+    await first.repository.save(written('1', bayt));
+
+    await first.cloud.syncNow();
+
+    expect(first.cloud.error, isNull);
+    expect(first.cloud.code, matches(r'^([0-9A-Z]{4}-){5}[0-9A-Z]{4}$'));
+    expect(firebase.documents, contains(first.path('poems/1')));
+  });
+
+  test('makes a different code on every phone', () async {
+    final first = await phone();
+    final second = await phone();
+    await first.cloud.start();
+    await second.cloud.start();
+
+    expect(first.cloud.code, isNot(second.cloud.code));
+  });
+
   test('a second phone receives every poem exactly as typed', () async {
     final vowelled = File('test/fixtures/vowelled_verse.txt')
         .readAsStringSync();
@@ -177,14 +209,15 @@ void main() {
       'قـــفا   نبك ١٢٣ ،، بسقط‌اللوى 45\n\nسطر ناقص',
       bayt,
     ];
-    final (first, second) = await twoPhones();
+    final first = await phone();
+    final second = await phone();
     for (final (index, text) in texts.indexed) {
       await first.repository.save(written('$index', text));
       tick();
     }
     await first.cloud.syncNow();
 
-    expect(await second.cloud.syncNow(), isTrue);
+    expect(await second.cloud.useCode(first.cloud.code!), isTrue);
 
     final received = <String, Poem>{
       for (final poem in await second.repository.loadAll()) poem.id: poem,
@@ -196,28 +229,79 @@ void main() {
     }
   });
 
+  test('accepts a code typed loosely', () async {
+    final first = await phone();
+    await first.repository.save(written('1', bayt));
+    await first.cloud.syncNow();
+    const digits = '٠١٢٣٤٥٦٧٨٩';
+    final typed = first.cloud.code!
+        .toLowerCase()
+        .replaceAll('-', '  ')
+        .replaceAllMapped(RegExp('[0-9]'), (m) => digits[int.parse(m[0]!)])
+        .replaceAll('٠', 'o')
+        .replaceAll('١', 'l');
+    final second = await phone();
+
+    expect(await second.cloud.useCode(' $typed '), isTrue);
+
+    expect(second.vault, first.vault);
+    expect((await second.only()).sourceText, bayt);
+  });
+
+  test('refuses a badly formed code before asking the cloud', () async {
+    final first = await phone();
+    await first.cloud.start();
+    final own = first.cloud.code;
+
+    expect(await first.cloud.useCode('1234'), isFalse);
+
+    expect(first.cloud.error, StringsAr.cloudError(CloudException.badCode));
+    expect(first.cloud.code, own);
+    expect(firebase.requests, 0);
+  });
+
+  test('keeps its own code when the typed one holds nothing', () async {
+    final first = await phone();
+    await first.repository.save(written('1', bayt));
+    await first.cloud.syncNow();
+    final own = first.cloud.code;
+
+    expect(await first.cloud.useCode(SyncCode.generate()), isFalse);
+
+    expect(first.cloud.error, StringsAr.cloudError(CloudException.emptyCode));
+    expect(first.cloud.code, own);
+  });
+
+  test('a phone with another code sees nothing', () async {
+    final first = await phone();
+    await first.repository.save(written('1', bayt));
+    await first.cloud.syncNow();
+    final stranger = await phone();
+
+    await stranger.cloud.syncNow();
+
+    expect(await stranger.repository.loadAll(), isEmpty);
+  });
+
   test(
     'stores the PDF of a poem that can be exported, and only then',
     () async {
-      final (first, _) = await twoPhones();
+      final first = await phone();
       await first.repository.save(written('good', bayt));
       await first.repository.save(written('bad', 'سطر ناقص'));
 
       await first.cloud.syncNow();
 
-      final pdf = firebase.documents['users/u1/pdfs/good']!['pdf'] as Map;
+      final pdf = firebase.documents[first.path('pdfs/good')]!['pdf'] as Map;
       final bytes = base64Decode(pdf['bytesValue'] as String);
       expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
-      expect(firebase.documents, isNot(contains('users/u1/pdfs/bad')));
-      expect(firebase.documents, contains('users/u1/poems/bad'));
+      expect(firebase.documents, isNot(contains(first.path('pdfs/bad'))));
+      expect(firebase.documents, contains(first.path('poems/bad')));
     },
   );
 
   test('the newer edit of a poem wins', () async {
     final (first, second) = await twoPhones();
-    await first.repository.save(written('1', bayt));
-    await first.cloud.syncNow();
-    await second.cloud.syncNow();
     tick();
     await second.repository.save(written('1', bayt, title: 'جديد'));
     await second.cloud.syncNow();
@@ -229,9 +313,6 @@ void main() {
 
   test('a deletion reaches the other phone and does not come back', () async {
     final (first, second) = await twoPhones();
-    await first.repository.save(written('1', bayt));
-    await first.cloud.syncNow();
-    await second.cloud.syncNow();
     tick();
     await first.repository.delete('1');
     await first.cloud.syncNow();
@@ -241,13 +322,11 @@ void main() {
 
     expect(await first.repository.loadAll(), isEmpty);
     expect(await second.repository.loadAll(), isEmpty);
-    expect(firebase.documents, isNot(contains('users/u1/pdfs/1')));
+    expect(firebase.documents, isNot(contains(first.path('pdfs/1'))));
   });
 
   test('undoing a synced deletion brings the poem back everywhere', () async {
     final (first, second) = await twoPhones();
-    await first.repository.save(written('1', bayt));
-    await first.cloud.syncNow();
     final deleted = await first.only();
     await first.repository.delete('1');
     await first.cloud.syncNow();
@@ -261,9 +340,6 @@ void main() {
 
   test('saving an unchanged poem does not outrank a newer edit', () async {
     final (first, second) = await twoPhones();
-    await first.repository.save(written('1', bayt));
-    await first.cloud.syncNow();
-    await second.cloud.syncNow();
     tick();
     await second.repository.save(written('1', bayt, title: 'جديد'));
     await second.cloud.syncNow();
@@ -278,43 +354,51 @@ void main() {
     expect((await first.only()).title, 'جديد');
   });
 
-  test('a wrong password gives a message and no session', () async {
+  test('refreshes an old token and keeps the code after a restart', () async {
     final first = await phone();
-    await first.cloud.signUp('a@example.com', 'secret1');
-    await first.cloud.signOut();
-
-    expect(await first.cloud.signIn('a@example.com', 'wrong!'), isFalse);
-
-    expect(first.cloud.isSignedIn, isFalse);
-    expect(
-      first.cloud.error,
-      StringsAr.cloudError('INVALID_LOGIN_CREDENTIALS'),
-    );
-  });
-
-  test('refreshes an old session and survives a restart', () async {
-    final first = await phone();
-    await first.cloud.signUp('a@example.com', 'secret1');
+    await first.cloud.syncNow();
     now = now.add(const Duration(hours: 2));
     final reopened = Phone(firebase, first.directory, () => now);
 
     await reopened.cloud.syncNow();
 
-    expect(reopened.cloud.email, 'a@example.com');
+    expect(reopened.cloud.code, first.cloud.code);
     expect(reopened.cloud.error, isNull);
     expect(firebase.refreshes, 1);
+    expect(firebase.anonymousUsers, 1);
   });
 
-  test('keeps the poems when there is no connection', () async {
-    final (first, _) = await twoPhones();
+  test('a token that cannot be refreshed is replaced, not the code', () async {
+    final first = await phone();
+    await first.repository.save(written('1', bayt));
+    await first.cloud.syncNow();
+    final own = first.cloud.code;
+    now = now.add(const Duration(hours: 2));
+    firebase.refreshIsDead = true;
+    tick();
+    await first.repository.save(written('1', bayt, title: 'جديد'));
+
+    await first.cloud.syncNow();
+
+    expect(first.cloud.error, isNull);
+    expect(first.cloud.code, own);
+    expect(firebase.anonymousUsers, 2);
+  });
+
+  test('keeps the poems and shows the code with no connection', () async {
+    final first = await phone();
     await first.repository.save(written('1', bayt));
     firebase.offline = true;
 
     expect(await first.cloud.syncNow(), isFalse);
 
     expect(first.cloud.error, StringsAr.cloudError(CloudException.network));
+    expect(first.cloud.code, isNotNull);
     expect((await first.only()).sourceText, bayt);
-    expect(first.cloud.isSignedIn, isTrue);
+
+    firebase.offline = false;
+    await first.cloud.syncNow();
+    expect(firebase.documents, contains(first.path('poems/1')));
   });
 
   test('does nothing in a build without a key', () async {
@@ -322,7 +406,8 @@ void main() {
 
     expect(cloud.isConfigured, isFalse);
     expect(await cloud.syncNow(), isFalse);
-    expect(await cloud.signIn('a@example.com', 'secret1'), isFalse);
+    expect(await cloud.useCode(SyncCode.generate()), isFalse);
+    expect(cloud.code, isNull);
   });
 
   test('still reads poems saved before there was a cloud', () {

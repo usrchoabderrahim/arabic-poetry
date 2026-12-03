@@ -5,8 +5,8 @@ import 'package:http/http.dart' as http;
 
 import '../models/cloud_session.dart';
 
-/// The two public values of a Firebase project. Both ship inside the app, and
-/// the database rules are what keep each person's poems private.
+/// The two public values of a Firebase project. Both ship inside the app. The
+/// database rules and the length of each recovery code keep poems private.
 class CloudConfig {
   const CloudConfig({required this.apiKey, required this.projectId});
 
@@ -27,6 +27,8 @@ class CloudException implements Exception {
   const CloudException(this.code);
 
   static const String network = 'NETWORK';
+  static const String badCode = 'BAD_CODE';
+  static const String emptyCode = 'EMPTY_CODE';
 
   /// Firebase's own error name, such as `EMAIL_EXISTS`.
   final String code;
@@ -63,11 +65,25 @@ class FirebaseApi {
   final http.Client _client;
   final DateTime Function() _clock;
 
-  Future<CloudSession> signUp(String email, String password) =>
-      _withPassword('accounts:signUp', email, password);
-
-  Future<CloudSession> signIn(String email, String password) =>
-      _withPassword('accounts:signInWithPassword', email, password);
+  /// A Firebase account with no name, address or password, made only to get a
+  /// token. The poems belong to [code], not to this account.
+  Future<CloudSession> signInAnonymously(String code) async {
+    final body = await _send(
+      'POST',
+      Uri.https(
+        'identitytoolkit.googleapis.com',
+        '/v1/accounts:signUp',
+        <String, String>{'key': _config.apiKey},
+      ),
+      json: <String, dynamic>{'returnSecureToken': true},
+    );
+    return _session(
+      code: code,
+      idToken: body['idToken'],
+      refreshToken: body['refreshToken'],
+      lifetime: body['expiresIn'],
+    );
+  }
 
   Future<CloudSession> refresh(CloudSession session) async {
     final body = await _send(
@@ -81,15 +97,14 @@ class FirebaseApi {
       },
     );
     return _session(
-      uid: session.uid,
-      email: session.email,
+      code: session.code,
       idToken: body['id_token'],
       refreshToken: body['refresh_token'],
       lifetime: body['expires_in'],
     );
   }
 
-  /// Every poem record of the signed in person, deletions included.
+  /// Every poem record under the session's code, deletions included.
   Future<List<CloudRecord>> poems(CloudSession session) async {
     final records = <CloudRecord>[];
     String? page;
@@ -140,49 +155,17 @@ class FirebaseApi {
     );
   }
 
-  Future<CloudSession> _withPassword(
-    String method,
-    String email,
-    String password,
-  ) async {
-    final body = await _send(
-      'POST',
-      Uri.https(
-        'identitytoolkit.googleapis.com',
-        '/v1/$method',
-        <String, String>{'key': _config.apiKey},
-      ),
-      json: <String, dynamic>{
-        'email': email,
-        'password': password,
-        'returnSecureToken': true,
-      },
-    );
-    return _session(
-      uid: body['localId'],
-      email: body['email'],
-      idToken: body['idToken'],
-      refreshToken: body['refreshToken'],
-      lifetime: body['expiresIn'],
-    );
-  }
-
   CloudSession _session({
-    required Object? uid,
-    required Object? email,
+    required String code,
     required Object? idToken,
     required Object? refreshToken,
     required Object? lifetime,
   }) {
-    if (uid is! String ||
-        email is! String ||
-        idToken is! String ||
-        refreshToken is! String) {
+    if (idToken is! String || refreshToken is! String) {
       throw const CloudException('BAD_RESPONSE');
     }
     return CloudSession(
-      uid: uid,
-      email: email,
+      code: code,
       idToken: idToken,
       refreshToken: refreshToken,
       expiresAt: _clock().add(
@@ -198,7 +181,7 @@ class FirebaseApi {
   ]) => Uri.https(
     'firestore.googleapis.com',
     '/v1/projects/${_config.projectId}/databases/(default)/documents'
-        '/users/${session.uid}/$path',
+        '/vaults/${session.code}/$path',
     query,
   );
 

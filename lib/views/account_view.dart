@@ -1,10 +1,12 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/strings_ar.dart';
 import '../viewmodels/cloud_view_model.dart';
 
-/// Signing in, and the state of the cloud copy.
+/// The cloud copy: the recovery code of this phone, and restoring with the
+/// code of another. There is nothing to sign in to.
 class AccountView extends StatefulWidget {
   const AccountView({super.key});
 
@@ -13,13 +15,11 @@ class AccountView extends StatefulWidget {
 }
 
 class _AccountViewState extends State<AccountView> {
-  final TextEditingController _email = TextEditingController();
-  final TextEditingController _password = TextEditingController();
+  final TextEditingController _typed = TextEditingController();
 
   @override
   void dispose() {
-    _email.dispose();
-    _password.dispose();
+    _typed.dispose();
     super.dispose();
   }
 
@@ -36,10 +36,8 @@ class _AccountViewState extends State<AccountView> {
           children: <Widget>[
             if (!cloud.isConfigured)
               const Text(StringsAr.cloudMissing, textAlign: TextAlign.center)
-            else if (cloud.isSignedIn)
-              ..._signedIn(cloud, theme)
             else
-              ..._signedOut(cloud),
+              ..._copy(cloud, theme),
             if (error != null) ...<Widget>[
               const SizedBox(height: 16),
               Text(
@@ -58,72 +56,82 @@ class _AccountViewState extends State<AccountView> {
     );
   }
 
-  List<Widget> _signedOut(CloudViewModel cloud) => <Widget>[
-    const Text(StringsAr.cloudIntro, textAlign: TextAlign.center),
-    const SizedBox(height: 24),
-    TextField(
-      controller: _email,
-      decoration: const InputDecoration(labelText: StringsAr.emailLabel),
-      textDirection: TextDirection.ltr,
-      keyboardType: TextInputType.emailAddress,
-      autocorrect: false,
-      enableSuggestions: false,
-    ),
-    const SizedBox(height: 12),
-    TextField(
-      controller: _password,
-      decoration: const InputDecoration(labelText: StringsAr.passwordLabel),
-      textDirection: TextDirection.ltr,
-      obscureText: true,
-      autocorrect: false,
-      enableSuggestions: false,
-    ),
-    const SizedBox(height: 20),
-    FilledButton(
-      onPressed: cloud.isBusy
-          ? null
-          : () => cloud.signIn(_email.text, _password.text),
-      child: const Text(StringsAr.signIn),
-    ),
-    const SizedBox(height: 12),
-    OutlinedButton(
-      onPressed: cloud.isBusy
-          ? null
-          : () => cloud.signUp(_email.text, _password.text),
-      child: const Text(StringsAr.signUp),
-    ),
-  ];
-
-  List<Widget> _signedIn(CloudViewModel cloud, ThemeData theme) {
+  List<Widget> _copy(CloudViewModel cloud, ThemeData theme) {
+    final code = cloud.code;
     final last = cloud.lastSync;
     return <Widget>[
-      Text(
-        cloud.email!,
-        textDirection: TextDirection.ltr,
-        textAlign: TextAlign.center,
-        style: theme.textTheme.titleLarge,
-      ),
+      const Text(StringsAr.cloudIntro, textAlign: TextAlign.center),
       const SizedBox(height: 8),
       Text(
         last == null ? StringsAr.notSynced : StringsAr.lastSync(last),
         textAlign: TextAlign.center,
+        style: theme.textTheme.bodySmall,
       ),
       const SizedBox(height: 24),
-      FilledButton(
-        onPressed: cloud.isBusy ? null : cloud.syncNow,
-        child: const Text(StringsAr.syncNow),
-      ),
-      const SizedBox(height: 12),
-      OutlinedButton(
-        onPressed: cloud.isBusy ? null : cloud.signOut,
-        child: const Text(StringsAr.signOut),
-      ),
-      const SizedBox(height: 12),
       Text(
-        StringsAr.signOutNote,
+        StringsAr.codeTitle,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.titleLarge,
+      ),
+      const SizedBox(height: 8),
+      if (code != null)
+        SelectableText(
+          // Two even lines, so a phone never breaks it at a random place.
+          <String>[code.substring(0, 14), code.substring(15)].join('\n'),
+          textDirection: TextDirection.ltr,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleMedium?.copyWith(letterSpacing: 1),
+        ),
+      const SizedBox(height: 8),
+      Text(
+        StringsAr.codeNote,
         textAlign: TextAlign.center,
         style: theme.textTheme.bodySmall,
       ),
+      const SizedBox(height: 16),
+      FilledButton(
+        onPressed: code == null ? null : () => _copyCode(code),
+        child: const Text(StringsAr.copyCode),
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton(
+        onPressed: cloud.isBusy ? null : cloud.syncNow,
+        child: const Text(StringsAr.syncNow),
+      ),
+      const Divider(height: 48),
+      Text(
+        StringsAr.restoreTitle,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.titleMedium,
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _typed,
+        decoration: const InputDecoration(labelText: StringsAr.codeLabel),
+        textDirection: TextDirection.ltr,
+        textCapitalization: TextCapitalization.characters,
+        autocorrect: false,
+        enableSuggestions: false,
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton(
+        onPressed: cloud.isBusy ? null : () => _restore(cloud),
+        child: const Text(StringsAr.restore),
+      ),
     ];
+  }
+
+  Future<void> _copyCode(String code) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(text: code));
+    messenger.showSnackBar(const SnackBar(content: Text(StringsAr.codeCopied)));
+  }
+
+  Future<void> _restore(CloudViewModel cloud) async {
+    final messenger = ScaffoldMessenger.of(context);
+    FocusScope.of(context).unfocus();
+    if (!await cloud.useCode(_typed.text)) return;
+    _typed.clear();
+    messenger.showSnackBar(const SnackBar(content: Text(StringsAr.restored)));
   }
 }

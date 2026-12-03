@@ -18,7 +18,7 @@
 | يبدل المصحح الإملائي الكلمات والهمزات | أدوات التصحيح في لوحة المفاتيح معطلة، والنص يحفظ ويعرض ويطبع كما كتب |
 | لا ينتبه الكاتب إلى بيت ناقص | يُظلل السطر الذي بلا فاصلة، ولا يخمن التطبيق موضع القسمة |
 | يحتاج الإطار إلى برنامج تصميم | ثلاثة إطارات مرسومة للتطبيق، تتكرر على كل صفحة |
-| تضيع القصائد مع الهاتف | نسخة سحابية اختيارية تستعيدها على هاتف آخر بحسابك |
+| تضيع القصائد مع الهاتف | نسخة سحابية تستعيدها على هاتف آخر برمز استرجاع، دون تسجيل دخول |
 
 ## المزايا
 
@@ -28,7 +28,7 @@
 - تمديد الحروف (كشيدة) اختياري، وهو للعرض فقط ولا يدخل النص المحفوظ.
 - ملف PDF من اليمين إلى اليسار: العنوان والشاعر والتاريخ في الصفحة الأولى، والإطار على كل صفحة دون أي تذييل، ولا يُقسم بيت بين صفحتين.
 - مشاركة الملف وطباعته دون طلب إذن للتخزين.
-- نسخ سحابي اختياري على خطة Firebase المجانية: تُرفع القصيدة وملف PDF إلى حسابك، وتنتقل التعديلات والحذف بين هواتفك، ويربح آخر تعديل. شرح التشغيل في [CLOUD_SETUP.md](docs/CLOUD_SETUP.md).
+- نسخ سحابي على خطة Firebase المجانية دون حساب: يصنع التطبيق رمز استرجاع، ويرفع القصيدة وملف PDF تحته، وتنتقل التعديلات والحذف بين الهواتف التي تحمل الرمز نفسه، ويربح آخر تعديل. شرح التشغيل في [CLOUD_SETUP.md](docs/CLOUD_SETUP.md).
 - خطا Amiri و Noto Naskh Arabic مضمّنان، فلا يحمّل التطبيق خطوطاً من الشبكة.
 
 ## صور
@@ -42,7 +42,8 @@
   <img src="docs/screenshots/home_empty.png" width="230" alt="الشاشة الأولى">
   <img src="docs/screenshots/editor_frames.png" width="230" alt="اختيار الإطار">
   <img src="docs/screenshots/about.png" width="230" alt="حول التطبيق">
-  <img src="docs/screenshots/account.png" width="230" alt="تسجيل الدخول للنسخ السحابي">
+  <img src="docs/screenshots/account.png" width="230" alt="رمز الاسترجاع للنسخ السحابي">
+  <img src="docs/screenshots/editor_keyboard.png" width="230" alt="زر التصدير فوق لوحة المفاتيح">
 </p>
 
 الصور والفيديو مولّدة من شيفرة التطبيق بمحرك اختبارات Flutter، وليست ملتقطة من هاتف.
@@ -135,7 +136,7 @@ storeFile=upload-keystore.jks
 lib/
   models/        Poem, Verse, FrameStyle, ParseResult, CloudSession
   services/      PoemParser, VerseLayoutEngine, Kashida, FrameGeometry, PdfService,
-                 FirebaseApi, PoemSync
+                 FirebaseApi, PoemSync, SyncCode
   repositories/  PoemRepository: JSON file on the device; SessionRepository
   viewmodels/    HomeViewModel, EditorViewModel, PreviewViewModel, CloudViewModel
   views/         screens and widgets
@@ -198,7 +199,7 @@ Arabic Poetry (شعر عربي) is an Android app written in Flutter that works 
 - It highlights a line that has no clear separator and does not guess where to split it.
 - The preview shows the chosen frame while you type.
 - You get three vector frames, optional kashida for display only, and two bundled OFL fonts.
-- Poems are saved on the device as JSON. A build with the key of a free Firebase project can also copy poems and their PDFs to your account and bring them back on another phone. The [setup guide](docs/CLOUD_SETUP.md) is in Moroccan Darija.
+- Poems are saved on the device as JSON. A build with the key of a free Firebase project also copies poems and their PDFs to the cloud without any sign-in. The app makes a recovery code, and typing that code on another phone brings the poems back. The [setup guide](docs/CLOUD_SETUP.md) is in Moroccan Darija.
 
 Run it with `flutter pub get` and `flutter run`. Build it with `flutter build apk --release`. Flutter's test engine renders the screenshots and the video above. No automated check runs on an Android device or emulator, and the cloud copy has only been tested against a stand-in for Firebase.
 
