@@ -196,4 +196,4 @@ Arabic Poetry (شعر عربي) is an offline Android app written in Flutter. Yo
 
 Run it with `flutter pub get` and `flutter run`. Build it with `flutter build apk --release`. Flutter's test engine renders the screenshots and the video above. Nobody has run the app on an Android device or emulator yet.
 
-© 2026 Abdurrahim Shukri, son of Ahmed Shukri — عبد الرحيم شكري بن أحمد شكري. All rights reserved.
+© 2026 Abderrahim Chokri — عبد الرحيم شكري. All rights reserved.
