@@ -3,7 +3,7 @@ class AppInfo {
   const AppInfo._();
 
   static const String name = 'شعر عربي';
-  static const String version = '1.1.0';
+  static const String version = '1.2.0';
 
   static const String copyright =
       '© 2026 Abderrahim Chokri, son of Ahmed Chokri — '

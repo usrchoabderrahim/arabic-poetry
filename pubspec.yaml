@@ -4,7 +4,7 @@ description: >-
   right to left PDF. © 2026 Abderrahim Chokri, son of Ahmed Chokri —
   عبد الرحيم شكري بن أحمد شكري. All rights reserved.
 publish_to: 'none'
-version: 1.1.0+2
+version: 1.2.0+3
 
 environment:
   sdk: ^3.14.0

@@ -17,7 +17,7 @@
 | ينكسر العمودان، ويُضبط كل بيت بالمسافات يدوياً | عرض واحد لكل الصدور وعرض واحد لكل الأعجاز، ويملأ كل شطر عموده بتوسيع المسافات بين الكلمات |
 | يبدل المصحح الإملائي الكلمات والهمزات | أدوات التصحيح في لوحة المفاتيح معطلة، والنص يحفظ ويعرض ويطبع كما كتب |
 | لا ينتبه الكاتب إلى بيت ناقص | يُظلل السطر الذي بلا فاصلة، ولا يخمن التطبيق موضع القسمة |
-| يحتاج الإطار إلى برنامج تصميم | ثلاثة إطارات مرسومة للتطبيق، تتكرر على كل صفحة |
+| يحتاج الإطار إلى برنامج تصميم | ستة إطارات مرسومة للتطبيق، تتكرر على كل صفحة |
 | تضيع القصائد مع الهاتف | نسخة سحابية تحفظ من تلقاء نفسها وتستعاد على هاتف آخر، دون تسجيل دخول |
 
 ## المزايا
@@ -26,7 +26,7 @@
 - قائمة بالقصائد المحفوظة على الجهاز، تعرض مطلع كل قصيدة في عمودين.
 - معاينة حية داخل الإطار المختار أثناء الكتابة.
 - إذا طال شطر عن عموده صغر خط القصيدة كلها، فتبقى الأبيات بقياس واحد.
-- تمديد الحروف (كشيدة) اختياري، وهو للعرض فقط ولا يدخل النص المحفوظ.
+- تمديد الحروف (كشيدة) اختياري، ويظهر في المعاينة وفي ملف PDF مع كل الإطارات، وتأخذه كل كلمة تقبل المد، ولا يدخل النص المحفوظ.
 - ملف PDF من اليمين إلى اليسار: العنوان والشاعر والتاريخ في الصفحة الأولى، والإطار على كل صفحة دون أي تذييل، ولا يُقسم بيت بين صفحتين.
 - مشاركة الملف وطباعته دون طلب إذن للتخزين.
 - نسخ سحابي على خطة Firebase المجانية دون حساب: تُرفع القصيدة وملف PDF من تلقاء نفسها تحت رمز من أرقام يُعطى للتطبيق عند بنائه ولا يُكتب في المستودع، وتنتقل التعديلات والحذف بين الهواتف، ويربح آخر تعديل. شرح التشغيل في [CLOUD_SETUP.md](docs/CLOUD_SETUP.md).
@@ -46,6 +46,10 @@
   <img src="docs/screenshots/about.png" width="230" alt="حول التطبيق">
   <img src="docs/screenshots/restore.png" width="230" alt="استرجاع القصائد بالرمز">
   <img src="docs/screenshots/editor_keyboard.png" width="230" alt="زر التصدير فوق لوحة المفاتيح">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/frames.png" width="360" alt="الإطارات الستة حول بيت واحد مع الكشيدة">
 </p>
 
 الصور والفيديو مولّدة من شيفرة التطبيق بمحرك اختبارات Flutter، وليست ملتقطة من هاتف.
@@ -200,7 +204,7 @@ Arabic Poetry (شعر عربي) is an Android app written in Flutter that works 
 - The app never corrects or normalises your text. It removes only the separator and the spaces at the edges of each half.
 - It highlights a line that has no clear separator and does not guess where to split it.
 - The preview shows the chosen frame while you type.
-- You get three vector frames, optional kashida for display only, and two bundled OFL fonts.
+- You get six vector frames, optional kashida in both the preview and the PDF, and two bundled OFL fonts. Kashida never changes the saved text.
 - The app opens on a menu with large buttons for writing, reading, restoring and about.
 - Poems are saved on the device as JSON. A build given a free Firebase project and a numeric code also copies poems and their PDFs to the cloud by itself, without any sign-in. The key and the code are build settings and are not in this repository. The [setup guide](docs/CLOUD_SETUP.md) is in Moroccan Darija.
 
