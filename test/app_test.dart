@@ -65,9 +65,36 @@ void main() {
     expect(find.text(StringsAr.lineError(2)), findsOneWidget);
     expect(find.byType(PoemPreview), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.save_outlined));
+    // Saving is a word, not an icon.
+    await tester.tap(find.widgetWithText(TextButton, StringsAr.save));
     await tester.pumpAndSettle();
     expect(repository.poems.single.sourceText, typed);
     expect(repository.poems.single.verses.single.sadr, 'قفا  نبك');
+  });
+
+  testWidgets('keeps the export button above the keyboard', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ArabicPoetryApp(
+        repository: MemoryRepository(),
+        pdfService: bundledPdfService(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    // A keyboard 300 logical pixels tall on an 800 pixel screen.
+    await tester.showKeyboard(find.byType(TextField).last);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await tester.pumpAndSettle();
+
+    final export = find.text(StringsAr.export);
+    expect(tester.getRect(export).bottom, lessThanOrEqualTo(500));
+    await tester.tap(export);
+    await tester.pump();
+    expect(find.text(StringsAr.exportEmpty), findsOneWidget);
   });
 }

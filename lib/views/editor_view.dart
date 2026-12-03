@@ -73,140 +73,142 @@ class _EditorScaffoldState extends State<_EditorScaffold> {
         appBar: AppBar(
           title: Text(model.isNew ? StringsAr.newPoem : StringsAr.editTitle),
           actions: <Widget>[
-            IconButton(
-              icon: const Icon(Icons.save_outlined),
-              tooltip: StringsAr.save,
-              onPressed: _save,
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: TextButton(
+                onPressed: _save,
+                child: Text(StringsAr.save, style: theme.textTheme.titleMedium),
+              ),
             ),
           ],
         ),
-        bottomNavigationBar: BottomAction(
-          icon: Icons.picture_as_pdf_outlined,
-          label: StringsAr.export,
-          onPressed: _export,
-        ),
+        // The button sits in the body, which shrinks when the keyboard opens,
+        // so the keyboard never covers it.
         body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                FaithfulTextField(
-                  controller: _title,
-                  decoration: const InputDecoration(
-                    labelText: StringsAr.titleLabel,
-                  ),
-                  onChanged: model.updateTitle,
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: FaithfulTextField(
-                        controller: _poet,
-                        decoration: const InputDecoration(
-                          labelText: StringsAr.poetLabel,
-                        ),
-                        onChanged: model.updatePoetName,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: InkWell(
-                        borderRadius: AppTheme.corners,
-                        onTap: _pickDate,
-                        child: InputDecorator(
-                          decoration: const InputDecoration(
-                            labelText: StringsAr.dateLabel,
-                            suffixIcon: Icon(Icons.calendar_today_outlined),
-                          ),
-                          child: Text(
-                            model.buildPoem().formattedDate,
-                            maxLines: 1,
-                            style: theme.textTheme.bodyLarge,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                FaithfulTextField(
-                  controller: _text,
-                  multiline: true,
-                  style: const TextStyle(
-                    fontFamily: AppTheme.poetryFont,
-                    fontFamilyFallback: AppTheme.poetryFallback,
-                    fontSize: 17,
-                    height: 1.9,
-                  ),
-                  decoration: const InputDecoration(
-                    labelText: StringsAr.textLabel,
-                    hintText: StringsAr.textHint,
-                    helperText: StringsAr.textHelp,
-                    helperMaxLines: 3,
-                    alignLabelWithHint: true,
-                  ),
-                  onChanged: model.updateSourceText,
-                ),
-                for (final line in model.parsed.invalidLines)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      StringsAr.lineError(line + 1),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
-                  ),
-                if (model.hasDiacritics)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      StringsAr.diacriticsNotice,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
-                const SizedBox(height: 24),
-                Text(
-                  StringsAr.previewLabel,
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                PoemPage(
-                  frame: model.frameStyle,
-                  child: model.parsed.verseCount == 0
-                      ? const Text(
-                          StringsAr.previewEmpty,
-                          textAlign: TextAlign.center,
-                        )
-                      : PoemPreview(
-                          verses: model.parsed.verses,
-                          useKashida: model.useKashida,
-                        ),
-                ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text(StringsAr.kashida),
-                  subtitle: const Text(StringsAr.kashidaHelp),
-                  value: model.useKashida,
-                  onChanged: model.toggleKashida,
-                ),
-                const SizedBox(height: 16),
-                Text(StringsAr.frameLabel, style: theme.textTheme.titleMedium),
-                const SizedBox(height: 8),
-                FrameSelector(
-                  selected: model.frameStyle,
-                  onSelected: model.selectFrame,
-                ),
-              ],
-            ),
+          child: Column(
+            children: <Widget>[
+              Expanded(child: _form(model, theme)),
+              BottomAction(
+                icon: Icons.picture_as_pdf_outlined,
+                label: StringsAr.export,
+                onPressed: _export,
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+
+  Widget _form(EditorViewModel model, ThemeData theme) => SingleChildScrollView(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        FaithfulTextField(
+          controller: _title,
+          decoration: const InputDecoration(labelText: StringsAr.titleLabel),
+          onChanged: model.updateTitle,
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: FaithfulTextField(
+                controller: _poet,
+                decoration: const InputDecoration(
+                  labelText: StringsAr.poetLabel,
+                ),
+                onChanged: model.updatePoetName,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: InkWell(
+                borderRadius: AppTheme.corners,
+                onTap: _pickDate,
+                child: InputDecorator(
+                  decoration: const InputDecoration(
+                    labelText: StringsAr.dateLabel,
+                    suffixIcon: Icon(Icons.calendar_today_outlined),
+                  ),
+                  child: Text(
+                    model.buildPoem().formattedDate,
+                    maxLines: 1,
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        FaithfulTextField(
+          controller: _text,
+          multiline: true,
+          style: const TextStyle(
+            fontFamily: AppTheme.poetryFont,
+            fontFamilyFallback: AppTheme.poetryFallback,
+            fontSize: 17,
+            height: 1.9,
+          ),
+          decoration: const InputDecoration(
+            labelText: StringsAr.textLabel,
+            hintText: StringsAr.textHint,
+            helperText: StringsAr.textHelp,
+            helperMaxLines: 3,
+            alignLabelWithHint: true,
+          ),
+          onChanged: model.updateSourceText,
+        ),
+        for (final line in model.parsed.invalidLines)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              StringsAr.lineError(line + 1),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ),
+        if (model.hasDiacritics)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              StringsAr.diacriticsNotice,
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        const SizedBox(height: 24),
+        Text(StringsAr.previewLabel, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        PoemPage(
+          frame: model.frameStyle,
+          child: model.parsed.verseCount == 0
+              ? const Text(StringsAr.previewEmpty, textAlign: TextAlign.center)
+              : PoemPreview(
+                  verses: model.parsed.verses,
+                  useKashida: model.useKashida,
+                ),
+        ),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text(StringsAr.kashida),
+          subtitle: const Text(StringsAr.kashidaHelp),
+          value: model.useKashida,
+          onChanged: model.toggleKashida,
+        ),
+        const SizedBox(height: 16),
+        Text(StringsAr.frameLabel, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        FrameSelector(
+          selected: model.frameStyle,
+          onSelected: model.selectFrame,
+        ),
+      ],
+    ),
+  );
 
   Future<void> _pickDate() async {
     final model = context.read<EditorViewModel>();
@@ -239,6 +241,7 @@ class _EditorScaffoldState extends State<_EditorScaffold> {
       return;
     }
     if (!await _save(announce: false) || !mounted) return;
+    FocusScope.of(context).unfocus();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PreviewView(poem: model.buildPoem()),
